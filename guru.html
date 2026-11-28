@@ -201,7 +201,7 @@ function walk(n,cx){let s="";
   return s}
 const TOK=/\{\{img:([^}]+)\}\}/g;
 const hasC=t=>!!(t||"").replace(/\{\{\/?[biu]\}\}/g,"").trim();
-const pl=t=>(t||"").replace(/\{\{[^}]*\}\}/g," ").replace(/\s+/g," ").trim();
+const pl=t=>(t||"").replace(/\{\{\/?[biu]\}\}/g,"").replace(/\{\{[^}]*\}\}/g," ").replace(/\s+/g," ").trim();
 const pvw=s=>rt(s).replace(TOK,(m,p)=>IC[p]?`<img class="pi" src="${IC[p].url}" alt=""><span class="mut">${IC[p].kb} KB</span>`:'<span class="err">[gambar gagal]</span>');
 const pinfo=(p,rels)=>{const cx={imgs:[],rels},t=walk(p,cx).replace(/\u00a0/g," ").trim(),ppr=kid(p,"pPr"),np=ppr&&kid(ppr,"numPr"),ni=np&&kid(np,"numId"),id=ni?ni.getAttributeNS(NSW,"val"):null;
   return{t,num:id&&id!=="0"?id:null,obj:cx.obj}};
