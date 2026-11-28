@@ -27,6 +27,37 @@ button.ghost,.btn.ghost{background:transparent;color:var(--txt);border:1px solid
 .pi{max-width:100%;max-height:220px;background:#fff;border-radius:6px;display:block;margin:6px 0}.op{padding:3px 8px;border-radius:6px}.op.k{background:rgba(52,211,153,.15);color:var(--ok)}
 table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid var(--line);text-align:left;font-size:.92rem}
 .ar{font-family:"Noto Naskh Arabic","Amiri","Traditional Arabic",serif;font-size:1.25em;line-height:2}
+/* ---- Dashboard: menu kiri glossy ---- */
+.wrap.dash{max-width:1240px}
+.shell{display:grid;grid-template-columns:256px minmax(0,1fr);gap:16px;align-items:start}
+.side{position:sticky;top:16px;display:flex;flex-direction:column;gap:16px;padding:16px;min-height:calc(100vh - 32px);border-radius:22px;overflow:hidden;
+background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.03) 40%,rgba(34,211,238,.08) 100%),rgba(12,22,40,.78);
+border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%);
+box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -1px 0 rgba(0,0,0,.4),0 20px 44px rgba(0,0,0,.5),0 0 28px rgba(34,211,238,.10)}
+.side::before{content:"";position:absolute;left:0;right:0;top:0;height:42%;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,0));pointer-events:none}
+.side>*{position:relative}
+.brand{display:flex;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.12)}
+.brand .logo{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:#032028;
+background:linear-gradient(180deg,#a5f3fc 0%,#22d3ee 48%,#0891b2 52%,#0e7490 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -2px 4px rgba(0,0,0,.25),0 6px 16px rgba(34,211,238,.4)}
+.brand h1{font-size:1.02rem;line-height:1.2}.brand .nm{display:block;font-size:.82rem;color:var(--mut);word-break:break-word}
+.side .tabs{flex-direction:column;flex-wrap:nowrap;gap:9px;margin:0}
+.side .tabs button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:15px;color:var(--txt);font-weight:600;
+background:linear-gradient(180deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.04) 50%,rgba(255,255,255,.02) 51%,rgba(255,255,255,.07) 100%);
+border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 3px 10px rgba(0,0,0,.28);transition:transform .15s,filter .15s,box-shadow .15s}
+.side .tabs button:hover{filter:brightness(1.18);transform:translateX(3px)}
+.side .tabs button.on{color:#032028;border-color:rgba(255,255,255,.55);
+background:linear-gradient(180deg,#cffafe 0%,#67e8f9 22%,#22d3ee 49%,#0891b2 52%,#22d3ee 100%);
+box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -2px 5px rgba(0,0,0,.22),0 8px 20px rgba(34,211,238,.38)}
+.side .tabs button svg{flex:none}
+.side #out{margin-top:auto;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;color:#fecaca;border-radius:15px;font-weight:600;
+background:linear-gradient(180deg,rgba(248,113,113,.30) 0%,rgba(248,113,113,.08) 50%,rgba(248,113,113,.05) 51%,rgba(248,113,113,.14) 100%);
+border:1px solid rgba(248,113,113,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 3px 10px rgba(0,0,0,.3)}
+.side #out:hover{filter:brightness(1.2)}
+.main{min-width:0}
+@media(max-width:720px){.wrap.dash{padding:10px}.shell{grid-template-columns:62px minmax(0,1fr);gap:10px}
+.side{top:10px;min-height:calc(100vh - 20px);padding:10px 7px;border-radius:18px;align-items:center}
+.side .lbl,.brand .brandtxt{display:none}.brand{padding-bottom:10px;justify-content:center}.brand .logo{width:40px;height:40px}
+.side .tabs button,.side #out{justify-content:center;padding:12px 0}.side .tabs button:hover{transform:none}}
 #toast{position:fixed;left:16px;right:16px;top:12px;background:var(--warn);color:#2a1d00;padding:10px 14px;border-radius:10px;display:none;z-index:9;font-weight:600}
 </style>
 </head>
@@ -71,15 +102,19 @@ async function login(u,p){
 
 /* ---------------- Tampilan ---------------- */
 function viewLogin(msg=""){
-  app.innerHTML=`<div class="card" style="max-width:420px;margin:40px auto"><h1>Panel Guru CBT</h1><p class="mut">Masuk dengan NIP/NUPTK atau ID dari admin.</p>
+  app.className="wrap";app.innerHTML=`<div class="card" style="max-width:420px;margin:40px auto"><h1>Panel Guru CBT</h1><p class="mut">Masuk dengan NIP/NUPTK atau ID dari admin.</p>
   <label>Username</label><input id="u" autocomplete="username"><label>Password</label><input id="p" type="password" autocomplete="current-password">
   <p class="err" id="m" style="min-height:1.5em;margin:8px 0">${esc(msg)}</p><button id="go" style="width:100%">Masuk</button></div>`;
   const go=async()=>{$("#go").disabled=true;try{await login($("#u").value.trim(),$("#p").value.trim());viewMain()}catch(e){$("#m").textContent=e.message;$("#go").disabled=false}};
   $("#go").onclick=go;$("#p").onkeydown=e=>{if(e.key=="Enter")go()}}
+const ICN={up:'<path d="M12 16V4m0 0l-4 4m4-4l4 4M4 20h16"/>',my:'<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',tp:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',gr:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14c2.5 0 4.5 2 4.5 5"/>',out:'<path d="M9 4H5a2 2 0 00-2 2v12a2 2 0 002 2h4M16 8l4 4-4 4M20 12H9"/>',logo:'<path d="M4 6l8-3 8 3-8 3zM4 12l8 3 8-3M4 17l8 3 8-3"/>'};
+const ico=k=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICN[k]}</svg>`;
 function viewMain(){
-  const admin=T.role=="admin";
-  app.innerHTML=`<div class="row"><div><h1>Panel ${admin?"Admin":"Guru"} CBT</h1><span class="mut">${esc(T.name||"")}</span></div><button class="ghost" id="out">Keluar</button></div>
-  <div class="tabs" id="tabs"><button data-t="up">Unggah soal</button><button data-t="my">Paket soal</button><button data-t="tp">Template</button>${admin?'<button data-t="gr">Kelola guru</button>':""}</div><div id="pane"></div>`;
+  const admin=T.role=="admin";app.className="wrap dash";
+  app.innerHTML=`<div class="shell"><aside class="side"><div class="brand"><div class="logo">${ico("logo")}</div><div class="brandtxt"><h1>Panel ${admin?"Admin":"Guru"} CBT</h1><span class="nm">${esc(T.name||"")}</span></div></div>
+  <nav class="tabs" id="tabs"><button data-t="up" title="Unggah soal">${ico("up")}<span class="lbl">Unggah soal</span></button><button data-t="my" title="Paket soal">${ico("my")}<span class="lbl">Paket soal</span></button><button data-t="tp" title="Template">${ico("tp")}<span class="lbl">Template</span></button>${admin?`<button data-t="gr" title="Kelola guru">${ico("gr")}<span class="lbl">Kelola guru</span></button>`:""}</nav>
+  <button class="ghost" id="out" title="Keluar">${ico("out")}<span class="lbl">Keluar</span></button></aside>
+  <main class="main"><div id="pane"></div></main></div>`;
   $("#out").onclick=()=>{T=null;saveT();viewLogin()};
   $("#tabs").onclick=e=>{const b=e.target.closest("button");if(b)tab(b.dataset.t)};tab("up")}
 function tab(t){document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t==t));({up:paneUp,my:paneMy,tp:paneTp,gr:paneGr})[t]()}
