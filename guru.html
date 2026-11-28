@@ -231,6 +231,10 @@ async function parseDocx(file,say,Wt){
   const dp=s=>new DOMParser().parseFromString(s,"application/xml");
   const doc=dp(await df.async("string")),rels={},rf=zip.file("word/_rels/document.xml.rels");
   if(rf)[...dp(await rf.async("string")).getElementsByTagName("Relationship")].forEach(r=>{let t=r.getAttribute("Target");rels[r.getAttribute("Id")]=t.startsWith("/")?t.slice(1):"word/"+t});
+  const bul=new Set(),nfile=zip.file("word/numbering.xml");
+  if(nfile){const nd=dp(await nfile.async("string")),ab={};
+    [...nd.getElementsByTagNameNS("*","abstractNum")].forEach(x=>{const lv=[...x.getElementsByTagNameNS("*","lvl")].find(l=>l.getAttributeNS(NSW,"ilvl")=="0"),f=lv&&lv.getElementsByTagNameNS("*","numFmt")[0];ab[x.getAttributeNS(NSW,"abstractNumId")]=!!f&&f.getAttributeNS(NSW,"val")=="bullet"});
+    [...nd.getElementsByTagNameNS("*","num")].forEach(x=>{const y=x.getElementsByTagNameNS("*","abstractNumId")[0];if(y&&ab[y.getAttributeNS(NSW,"val")])bul.add(x.getAttributeNS(NSW,"numId"))})}
   const blocks=kids(doc.getElementsByTagNameNS(NSW,"body")[0]);
   const Q=[],glob=[],keys=[];let sec=null,qNum=null,cur=null,stim=null,nC=0,keyMode=false,instr=[];
   const attach=q=>{if(stim&&(stim.a==null||(q.n0<=stim.b&&q.n1>=stim.a)))q.stim=stim.parts.join("\n")};
@@ -243,7 +247,7 @@ async function parseDocx(file,say,Wt){
       if(pt.length<40&&/^kunci(\s+jawaban)?\s*:?$/i.test(pt)){keyMode=true;cur=null;continue}
       if(!sec)continue;
       if(!p.num&&/^stimulus\b/i.test(pt)){const m=pt.match(/(\d+)\s*(?:sampai|s\.?\/?d\.?|hingga|[-–])\s*(\d+)/i);stim={a:m?+m[1]:null,b:m?+m[2]:null,parts:[],on:true};cur=null;continue}
-      if(stim&&stim.on&&!p.num){if(hasC(p.t))stim.parts.push(p.t);continue}
+      if(stim&&stim.on&&(!p.num||bul.has(p.num)||((sec=="PG"||sec=="PGK")&&qNum!=null&&p.num!=qNum))){if(hasC(p.t))stim.parts.push(p.num?"• "+p.t:p.t);continue}
       if(stim)stim.on=false;
       if(sec=="PG"||sec=="PGK"){
         if(p.num){if(qNum==null)qNum=p.num;
