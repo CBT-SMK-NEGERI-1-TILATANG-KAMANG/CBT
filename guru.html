@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Panel Guru CBT</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<style>
+:root{--bg:#070d1a;--panel:#0f1a2e;--line:#1e3354;--txt:#e6f0ff;--mut:#8aa0c2;--cy:#22d3ee;--ok:#34d399;--warn:#fbbf24;--bad:#f87171}
+*{box-sizing:border-box;margin:0}
+body{font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Naskh Arabic",sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;
+background-image:linear-gradient(rgba(34,211,238,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(34,211,238,.05) 1px,transparent 1px);background-size:30px 30px}
+.wrap{max-width:900px;margin:0 auto;padding:16px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+h1{font-size:1.35rem}h2{font-size:1.1rem;margin-bottom:8px}.mut{color:var(--mut)}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+label{display:block;margin:10px 0 2px;color:var(--mut);font-size:.9rem}
+input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0a1426;color:var(--txt);font-size:16px}
+button,.btn{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 16px;background:var(--cy);color:#04222a;font-weight:600;text-decoration:none;display:inline-block}
+button.ghost,.btn.ghost{background:transparent;color:var(--txt);border:1px solid var(--line)}button.red{background:transparent;color:var(--bad);border:1px solid var(--bad);padding:4px 10px}button:disabled{opacity:.5}
+.tabs{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}.tabs button{background:transparent;color:var(--txt);border:1px solid var(--line)}.tabs button.on{border-color:var(--cy);color:var(--cy)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:640px){.g2{grid-template-columns:1fr}}
+.err{color:var(--bad)}.wn{color:var(--warn)}.ok{color:var(--ok)}.tag{font-size:.78rem;padding:1px 8px;border-radius:99px;border:1px solid var(--line);margin-right:6px}
+.q{border-left:3px solid var(--ok)}.q.e{border-left-color:var(--bad)}.q.w{border-left-color:var(--warn)}.body{white-space:pre-wrap;margin:6px 0}
+.pi{max-width:100%;max-height:220px;background:#fff;border-radius:6px;display:block;margin:6px 0}.op{padding:3px 8px;border-radius:6px}.op.k{background:rgba(52,211,153,.15);color:var(--ok)}
+table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid var(--line);text-align:left;font-size:.92rem}
+.ar{font-family:"Noto Naskh Arabic","Amiri","Traditional Arabic",serif;font-size:1.25em;line-height:2}
+#toast{position:fixed;left:16px;right:16px;top:12px;background:var(--warn);color:#2a1d00;padding:10px 14px;border-radius:10px;display:none;z-index:9;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div><div id="toast"></div>
+<script>
+/* ===== Pengaturan (sudah terisi sesuai proyek Anda) ===== */
+const U="https://zyesxwwjrpqotgdxvgnx.supabase.co";
+const K="sb_publishable_5LlKYvSKPSy4Jbn19ujDxg_JGLM28sf";
+const DOM="guru.cbt-tilkam.id";   /* akhiran email internal; jangan diubah setelah ada akun guru */
+/* ======================================================== */
+const $=s=>document.querySelector(s),app=$("#app");
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const rt=s=>esc(s).replace(/\{\{(\/?)([biu])\}\}/g,"<$1$2>").replace(/([\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF][\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF\u064B-\u065F\u0670\s]*)/g,'<span class="ar" dir="rtl">$1</span>');
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
+const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t.h);t.h=setTimeout(()=>t.style.display="none",4500)};
+const mathR=el=>{if(window.renderMathInElement)try{renderMathInElement(el,{delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false}],throwOnError:false})}catch(e){}};
+let T=null;try{T=JSON.parse(lsGet("cbt_g")||"null")}catch(e){}
+const saveT=()=>T?lsSet("cbt_g",JSON.stringify(T)):lsDel("cbt_g");
+
+/* ---------------- API ---------------- */
+function setTok(j){T={...(T||{}),access:j.access_token,refresh:j.refresh_token,exp:Date.now()+j.expires_in*1000,uid:j.user.id};saveT()}
+async function ensure(){
+  if(!T)throw new Error("LOGIN");
+  if(Date.now()>T.exp-60000){
+    const r=await fetch(`${U}/auth/v1/token?grant_type=refresh_token`,{method:"POST",headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:T.refresh})});
+    const j=await r.json();if(!r.ok){T=null;saveT();throw new Error("LOGIN")}setTok(j)}
+}
+async function db(path,o={}){
+  await ensure();
+  const r=await fetch(`${U}/rest/v1/${path}`,{method:o.method||"GET",headers:{apikey:K,Authorization:"Bearer "+T.access,"Content-Type":"application/json",...(o.prefer?{Prefer:o.prefer}:{})},body:o.body?JSON.stringify(o.body):undefined});
+  const t=await r.text(),j=t?JSON.parse(t):null;
+  if(!r.ok)throw new Error((j&&(j.message||j.msg))||("Error "+r.status));return j}
+async function login(u,p){
+  const email=u.includes("@")?u:`${u}@${DOM}`;
+  const r=await fetch(`${U}/auth/v1/token?grant_type=password`,{method:"POST",headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify({email,password:p})});
+  const j=await r.json();if(!r.ok)throw new Error("Username atau password salah.");
+  T=null;setTok(j);
+  const pr=await db(`profiles?id=eq.${T.uid}&select=full_name,role`);
+  if(!pr.length){T=null;saveT();throw new Error("Akun belum didaftarkan sebagai guru. Hubungi admin.")}
+  T.role=pr[0].role;T.name=pr[0].full_name;saveT()}
+
+/* ---------------- Tampilan ---------------- */
+function viewLogin(msg=""){
+  app.innerHTML=`<div class="card" style="max-width:420px;margin:40px auto"><h1>Panel Guru CBT</h1><p class="mut">Masuk dengan NIP/NUPTK atau ID dari admin.</p>
+  <label>Username</label><input id="u" autocomplete="username"><label>Password</label><input id="p" type="password" autocomplete="current-password">
+  <p class="err" id="m" style="min-height:1.5em;margin:8px 0">${esc(msg)}</p><button id="go" style="width:100%">Masuk</button></div>`;
+  const go=async()=>{$("#go").disabled=true;try{await login($("#u").value.trim(),$("#p").value.trim());viewMain()}catch(e){$("#m").textContent=e.message;$("#go").disabled=false}};
+  $("#go").onclick=go;$("#p").onkeydown=e=>{if(e.key=="Enter")go()}}
+function viewMain(){
+  const admin=T.role=="admin";
+  app.innerHTML=`<div class="row"><div><h1>Panel ${admin?"Admin":"Guru"} CBT</h1><span class="mut">${esc(T.name||"")}</span></div><button class="ghost" id="out">Keluar</button></div>
+  <div class="tabs" id="tabs"><button data-t="up">Unggah soal</button><button data-t="my">Paket soal</button><button data-t="tp">Template</button>${admin?'<button data-t="gr">Kelola guru</button>':""}</div><div id="pane"></div>`;
+  $("#out").onclick=()=>{T=null;saveT();viewLogin()};
+  $("#tabs").onclick=e=>{const b=e.target.closest("button");if(b)tab(b.dataset.t)};tab("up")}
+function tab(t){document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t==t));({up:paneUp,my:paneMy,tp:paneTp,gr:paneGr})[t]()}
+
+/* ---------------- Template ---------------- */
+function paneTp(){$("#pane").innerHTML=`<div class="card"><h2>Form soal Word</h2><p>Unduh form, ganti contoh soal dengan soal Anda, lalu unggah di menu <b>Unggah soal</b>.</p><br>
+<a class="btn" href="template_soal_cbt.docx" download>Unduh template_soal_cbt.docx</a>
+<ul style="margin:14px 0 0 20px"><li>Pertahankan judul bagian: SOAL PILIHAN GANDA, PILIHAN GANDA KOMPLEKS, BENAR-SALAH, MENJODOHKAN.</li><li>Soal memakai penomoran otomatis, opsi memakai daftar huruf otomatis (seperti di form).</li><li>Stimulus: tulis baris "Stimulus untuk soal nomor X sampai Y", lalu teks/gambarnya.</li><li>Gambar boleh di soal, opsi, pernyataan benar-salah, dan tabel menjodohkan (PNG/JPG, bukan EMF).</li><li>Kunci di akhir dokumen, satu baris per nomor, sesuai urutan soal.</li></ul></div>`}
+
+/* ---------------- Paket saya ---------------- */
+async function paneMy(){
+  const p=$("#pane");p.innerHTML='<div class="card mut">Memuat…</div>';
+  try{const r=await db("exams?select=id,title,kind,duration_minutes,status,subjects(name),questions(count)&order=title");
+    p.innerHTML=`<div class="card"><h2>Paket soal</h2>${r.length?`<table><tr><th>Mapel</th><th>Judul</th><th>Soal</th><th>Durasi</th><th></th></tr>${r.map(x=>`<tr><td>${esc(x.subjects?.name)}</td><td>${esc(x.title)}<div class="mut">${x.kind=="sas"?"Akhir semester":"Lingkup materi"} · ${x.status}</div></td><td>${x.questions?.[0]?.count??0}</td><td>${x.duration_minutes} mnt</td><td><button class="red" data-d="${x.id}">Hapus</button></td></tr>`).join("")}</table>`:'<p class="mut">Belum ada paket soal.</p>'}</div>`;
+    p.onclick=async e=>{const b=e.target.closest("button[data-d]");if(!b||!confirm("Hapus paket soal ini beserta semua soalnya?"))return;try{await db(`exams?id=eq.${b.dataset.d}`,{method:"DELETE"});paneMy()}catch(x){toast(x.message)}}
+  }catch(e){p.innerHTML=`<div class="card err">${esc(e.message)}</div>`}}
+
+/* ---------------- Kelola guru (admin) ---------------- */
+async function paneGr(){
+  const p=$("#pane");p.innerHTML='<div class="card mut">Memuat…</div>';
+  const rows=await db("profiles?role=eq.guru&select=id,full_name,username&order=full_name").catch(e=>{toast(e.message);return[]});
+  p.innerHTML=`<div class="card"><h2>Tambah guru</h2><div class="g2"><div><label>Nama guru</label><input id="gn"></div><div><label>NIP/NUPTK (kosongkan jika tidak punya)</label><input id="gi" inputmode="numeric"></div></div>
+  <p class="mut" style="margin:8px 0">Username dan password awal sama dengan NIP/NUPTK. Jika kosong, sistem membuat ID acak 10 angka.</p><button id="ga">Tambah guru</button><p id="gm" style="margin-top:8px"></p></div>
+  <div class="card"><h2>Daftar guru (${rows.length})</h2><table><tr><th>Nama</th><th>Username / password awal</th><th></th></tr>${rows.map(x=>`<tr><td>${esc(x.full_name)}</td><td class="mono">${esc(x.username)}</td><td><button class="red" data-g="${x.id}">Cabut akses</button></td></tr>`).join("")}</table></div>`;
+  $("#ga").onclick=async()=>{
+    const nm=$("#gn").value.trim();let id=$("#gi").value.trim().replace(/\s/g,"");
+    if(!nm){$("#gm").textContent="Isi nama guru.";return}
+    if(!id)id=String(1000000000+Math.floor(Math.random()*9000000000));
+    if(id.length<6){$("#gm").textContent="NIP/NUPTK minimal 6 karakter.";return}
+    $("#ga").disabled=true;
+    try{const r=await fetch(`${U}/auth/v1/signup`,{method:"POST",headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify({email:`${id}@${DOM}`,password:id})});
+      const j=await r.json();if(!r.ok)throw new Error(j.msg||j.message||"Gagal membuat akun (mungkin ID sudah dipakai).");
+      const uid=(j.user&&j.user.id)||j.id;if(!uid)throw new Error("Akun belum aktif. Pastikan 'Confirm email' sudah dimatikan di Supabase.");
+      await db("profiles",{method:"POST",body:{id:uid,full_name:nm,username:id,role:"guru"}});
+      toast(`Guru ditambahkan. Username & password: ${id}`);paneGr()}
+    catch(e){$("#gm").innerHTML=`<span class="err">${esc(e.message)}</span>`;$("#ga").disabled=false}};
+  p.onclick=async e=>{const b=e.target.closest("button[data-g]");if(!b||!confirm("Cabut akses guru ini? Paket soalnya tetap ada."))return;try{await db(`profiles?id=eq.${b.dataset.g}`,{method:"DELETE"});paneGr()}catch(x){toast(x.message)}}}
+
+/* ---------------- Unggah soal ---------------- */
+let PR=null;
+async function paneUp(){
+  const p=$("#pane");p.onclick=null;
+  const subs=await db("subjects?select=id,name&order=name").catch(()=>[]);
+  p.innerHTML=`<div class="card"><h2>Unggah soal dari Word</h2><div class="g2">
+  <div><label>Mata pelajaran</label><select id="sj">${subs.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("")}<option value="+">+ Tambah mapel baru…</option></select></div>
+  <div><label>Judul paket soal</label><input id="tt" placeholder="mis. SAS Ganjil 2026/2027"></div>
+  <div><label>Jenis asesmen</label><select id="kd"><option value="sumatif_lingkup">Sumatif lingkup materi</option><option value="sas">Sumatif akhir semester</option></select></div>
+  <div><label>Durasi (menit)</label><input id="du" type="number" value="60" min="10" max="180"></div></div>
+  <label>Bobot per soal (nilai akhir otomatis skala 0-100)</label><div class="g2" style="grid-template-columns:repeat(4,1fr)"><div><span class="mut">PG</span><input id="w1" type="number" value="1" min="0.5" step="0.5"></div><div><span class="mut">PGK</span><input id="w2" type="number" value="2" min="0.5" step="0.5"></div><div><span class="mut">Benar/Salah</span><input id="w3" type="number" value="1" min="0.5" step="0.5"></div><div><span class="mut">Jodoh/pasang</span><input id="w4" type="number" value="1" min="0.5" step="0.5"></div></div>
+  <label>File Word (.docx) sesuai form soal</label><input id="fl" type="file" accept=".docx"><br><br><button id="rd">Baca file</button><span id="pg" class="mut" style="margin-left:10px"></span></div><div id="pv"></div>`;
+  $("#sj").onchange=async e=>{if(e.target.value!="+")return;const n=prompt("Nama mata pelajaran baru:");if(!n){e.target.selectedIndex=0;return}
+    try{await db("subjects",{method:"POST",body:{name:n.trim()}});paneUp()}catch(x){toast(x.message)}};
+  $("#rd").onclick=async()=>{
+    const f=$("#fl").files[0];if(!f){toast("Pilih file .docx dulu.");return}
+    if(!$("#tt").value.trim()){toast("Isi judul paket soal.");return}
+    $("#rd").disabled=true;$("#pg").textContent="Membaca file…";
+    try{PR=await parseDocx(f,t=>$("#pg").textContent=t,{PG:+$("#w1").value||1,PGK:+$("#w2").value||2,BS:+$("#w3").value||1,JODOH:+$("#w4").value||1});showPreview()}catch(e){$("#pv").innerHTML=`<div class="card err">Gagal membaca file: ${esc(e.message)}</div>`}
+    $("#rd").disabled=false;$("#pg").textContent=""}}
+
+/* ---- OMML (rumus Word) ke LaTeX ---- */
+const ln=n=>n.localName,kids=n=>[...n.childNodes].filter(c=>c.nodeType==1),kid=(n,k)=>kids(n).find(c=>ln(c)==k);
+const NSW="http://schemas.openxmlformats.org/wordprocessingml/2006/main",NSM="http://schemas.openxmlformats.org/officeDocument/2006/math",NSR="http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+const SYM={"×":"\\times ","÷":"\\div ","≤":"\\leq ","≥":"\\geq ","≠":"\\neq ","≈":"\\approx ","±":"\\pm ","∓":"\\mp ","∞":"\\infty ","π":"\\pi ","α":"\\alpha ","β":"\\beta ","γ":"\\gamma ","δ":"\\delta ","ε":"\\epsilon ","θ":"\\theta ","λ":"\\lambda ","μ":"\\mu ","ρ":"\\rho ","σ":"\\sigma ","τ":"\\tau ","φ":"\\varphi ","ω":"\\omega ","Δ":"\\Delta ","Σ":"\\Sigma ","Ω":"\\Omega ","Φ":"\\Phi ","°":"^\\circ ","∠":"\\angle ","→":"\\to ","←":"\\leftarrow ","⇒":"\\Rightarrow ","⇔":"\\Leftrightarrow ","∈":"\\in ","∉":"\\notin ","∪":"\\cup ","∩":"\\cap ","⊂":"\\subset ","⊆":"\\subseteq ","∅":"\\emptyset ","·":"\\cdot ","⋅":"\\cdot ","∙":"\\cdot ","−":"-","…":"\\ldots ","⋯":"\\cdots ","∴":"\\therefore ","≡":"\\equiv ","∥":"\\parallel ","⊥":"\\perp ","∝":"\\propto ","√":"\\surd ","∂":"\\partial ","∇":"\\nabla ","△":"\\triangle ","∀":"\\forall ","∃":"\\exists "};
+const tx=s=>[...s].map(c=>SYM[c]??({"%":"\\%","#":"\\#","&":"\\&","_":"\\_","{":"\\{","}":"\\}","$":"\\$","\\":"\\backslash "}[c]??c)).join("");
+const FN=["sin","cos","tan","cot","sec","csc","log","ln","lim","exp","min","max","arcsin","arccos","arctan","sinh","cosh","tanh"];
+const NARY={"∑":"\\sum","∏":"\\prod","∫":"\\int","∬":"\\iint","∭":"\\iiint","∮":"\\oint","⋃":"\\bigcup","⋂":"\\bigcap"};
+const ACC={"̂":"\\hat","^":"\\hat","̃":"\\tilde","~":"\\tilde","̄":"\\bar","¯":"\\bar","⃗":"\\vec","→":"\\vec","̇":"\\dot","̈":"\\ddot","̌":"\\check"};
+const DL={"{":"\\{","}":"\\}","⌊":"\\lfloor ","⌋":"\\rfloor ","⌈":"\\lceil ","⌉":"\\rceil ","〈":"\\langle ","〉":"\\rangle ","⟨":"\\langle ","⟩":"\\rangle ","‖":"\\|"};
+let MW=new Set();
+const mv=(n,k)=>{const e=kid(n,k);return e?e.getAttributeNS(NSM,"val"):null};
+function om(n){
+  const l=ln(n),all=x=>kids(x).map(om).join(""),sb=(x,k)=>{const e=kid(x,k);return e?all(e):""};
+  if(l.endsWith("Pr")||l=="rPr")return"";
+  switch(l){
+    case"r":{const pr=kid(n,"rPr"),t=[...n.getElementsByTagNameNS("*","t")].map(e=>e.textContent).join("");const plain=pr&&(kid(pr,"nor")||mv(pr,"sty")=="p");
+      return plain&&/^[A-Za-z ]+$/.test(t)?`\\mathrm{${t.replace(/ /g,"\\ ")}}`:tx(t)}
+    case"f":{const pr=kid(n,"fPr"),ty=pr?mv(pr,"type"):null,a=sb(n,"num"),b=sb(n,"den");return ty=="lin"?`{${a}}/{${b}}`:ty=="noBar"?`\\binom{${a}}{${b}}`:`\\frac{${a}}{${b}}`}
+    case"sSup":return`{${sb(n,"e")}}^{${sb(n,"sup")}}`;
+    case"sSub":return`{${sb(n,"e")}}_{${sb(n,"sub")}}`;
+    case"sSubSup":return`{${sb(n,"e")}}_{${sb(n,"sub")}}^{${sb(n,"sup")}}`;
+    case"sPre":return`{}_{${sb(n,"sub")}}^{${sb(n,"sup")}}{${sb(n,"e")}}`;
+    case"rad":{const pr=kid(n,"radPr"),hide=pr&&mv(pr,"degHide")=="1",d=sb(n,"deg");return!hide&&d?`\\sqrt[${d}]{${sb(n,"e")}}`:`\\sqrt{${sb(n,"e")}}`}
+    case"d":{const pr=kid(n,"dPr"),g=k=>{if(!pr)return null;const e=kid(pr,k);return e?e.getAttributeNS(NSM,"val"):null};
+      const bg=g("begChr"),en=g("endChr"),sp=g("sepChr"),f=(c,d)=>{c=c??d;return c===""?".":(DL[c]??c)};
+      return`\\left${f(bg,"(")}${kids(n).filter(x=>ln(x)=="e").map(om).join(sp===""?"":(sp??"|"))}\\right${f(en,")")}`}
+    case"nary":{const pr=kid(n,"naryPr"),c=pr?mv(pr,"chr"):"∫",s=sb(n,"sub"),u=sb(n,"sup");return`${NARY[c??"∫"]||tx(c)}${s?`_{${s}}`:""}${u?`^{${u}}`:""}{${sb(n,"e")}}`}
+    case"func":{const fn=kid(n,"fName"),t=fn?fn.textContent.trim():"",simple=fn&&kids(fn).every(x=>ln(x)=="r");
+      const nm=simple?(FN.includes(t)?`\\${t} `:`\\operatorname{${t}}`):all(fn);return`${nm}{${sb(n,"e")}}`}
+    case"limLow":{const b=sb(n,"e"),t=(kid(n,"e")||{}).textContent?.trim();return FN.includes(t)?`\\${t}_{${sb(n,"lim")}}`:`\\underset{${sb(n,"lim")}}{${b}}`}
+    case"limUpp":return`\\overset{${sb(n,"lim")}}{${sb(n,"e")}}`;
+    case"acc":{const pr=kid(n,"accPr"),c=pr?mv(pr,"chr"):"̂";return`${ACC[c]||"\\hat"}{${sb(n,"e")}}`}
+    case"bar":{const pr=kid(n,"barPr");return mv(pr||n,"pos")=="top"?`\\overline{${sb(n,"e")}}`:`\\underline{${sb(n,"e")}}`}
+    case"eqArr":return`\\begin{aligned}${kids(n).filter(x=>ln(x)=="e").map(om).join("\\\\")}\\end{aligned}`;
+    case"m":return`\\begin{matrix}${kids(n).filter(x=>ln(x)=="mr").map(r=>kids(r).filter(x=>ln(x)=="e").map(om).join("&")).join("\\\\")}\\end{matrix}`;
+    case"e":case"num":case"den":case"sup":case"sub":case"deg":case"lim":case"fName":case"oMath":case"box":case"borderBox":case"groupChr":case"phant":return all(n);
+    default:MW.add(l);return all(n)}}
+
+/* ---- Baca .docx ---- */
+const blip=(c,rels)=>{const b=c.getElementsByTagNameNS("*","blip")[0],v=c.getElementsByTagNameNS("*","imagedata")[0];
+  const id=b?b.getAttributeNS(NSR,"embed"):v?v.getAttributeNS(NSR,"id"):null;return id?rels[id]:null};
+function run(r,cx){
+  const pr=kid(r,"rPr"),on=k=>{const e=pr&&kid(pr,k);if(!e)return false;const v=e.getAttributeNS(NSW,"val");return v!=="0"&&v!=="false"&&v!=="none"};
+  let t="";
+  for(const c of kids(r)){const l=ln(c);
+    if(l=="t")t+=c.textContent;else if(l=="tab")t+=" ";else if(l=="br"||l=="cr")t+="\n";
+    else if(l=="drawing"||l=="pict"){const p=blip(c,cx.rels);if(p){cx.imgs.push(p);t+=`{{img:${p}}}`}}
+    else if(l=="AlternateContent"){const ch=kids(c).find(x=>ln(x)=="Choice");if(ch)for(const d of kids(ch))if(ln(d)=="drawing"){const p=blip(d,cx.rels);if(p){cx.imgs.push(p);t+=`{{img:${p}}}`}}}
+    else if(l=="object")cx.obj=true}
+  if(!t.trim())return t;
+  const va=pr&&kid(pr,"vertAlign"),v=va?va.getAttributeNS(NSW,"val"):"";
+  if(v=="superscript")return`$^{${t}}$`;if(v=="subscript")return`$_{${t}}$`;
+  if(/[\u0600-\u06FF]/.test(t))return t;
+  if(on("b"))t=`{{b}}${t}{{/b}}`;if(on("i"))t=`{{i}}${t}{{/i}}`;if(on("u"))t=`{{u}}${t}{{/u}}`;return t}
+function walk(n,cx){let s="";
+  for(const c of kids(n)){const l=ln(c);
+    if(l=="r")s+=run(c,cx);else if(l=="oMath")s+="$"+om(c)+"$";
+    else if(l=="oMathPara")s+="$$"+kids(c).filter(x=>ln(x)=="oMath").map(om).join("\\\\")+"$$";
+    else if(["hyperlink","ins","smartTag","sdt","sdtContent","fldSimple"].includes(l))s+=walk(c,cx)}
+  return s}
+const TOK=/\{\{img:([^}]+)\}\}/g;
+const hasC=t=>!!(t||"").replace(/\{\{\/?[biu]\}\}/g,"").trim();
+const pl=t=>(t||"").replace(/\{\{[^}]*\}\}/g," ").replace(/\s+/g," ").trim();
+const pvw=s=>rt(s).replace(TOK,(m,p)=>IC[p]?`<img class="pi" src="${IC[p].url}" alt=""><span class="mut">${IC[p].kb} KB</span>`:'<span class="err">[gambar gagal]</span>');
+const pinfo=(p,rels)=>{const cx={imgs:[],rels},t=walk(p,cx).replace(/\u00a0/g," ").trim(),ppr=kid(p,"pPr"),np=ppr&&kid(ppr,"numPr"),ni=np&&kid(np,"numId"),id=ni?ni.getAttributeNS(NSW,"val"):null;
+  return{t,num:id&&id!=="0"?id:null,obj:cx.obj}};
+const secOf=t=>{const u=t.toUpperCase();if(t.length>70||!/^([IVX]+[\.\)]\s*|\d+[\.\)]\s*)?SOAL\b/.test(u))return null;
+  if(u.includes("KOMPLEKS"))return"PGK";if(u.includes("PILIHAN GANDA"))return"PG";if(/BENAR\s*[-–\/ ]?\s*SALAH/.test(u))return"BS";if(/MENJODOH|MENCOCOK|PASANG/.test(u))return"JODOH";return null};
+const letters=t=>[...new Set((t.toUpperCase().match(/[A-Z]/g)||[]))];
+const bsv=t=>{const x=t.toUpperCase().replace(/[^A-Z]/g,"");return["B","BENAR","TRUE","YA"].includes(x)?true:["S","SALAH","FALSE","TIDAK"].includes(x)?false:null};
+const qtexts=q=>[q.body,q.stim,...(Array.isArray(q.items)?q.items.map(i=>i.text):[...q.items.left,...q.items.right].map(i=>i.text))].filter(Boolean);
+const OBJW="Ada objek tertanam (OLE/Equation lama) yang tidak terbaca. Ketik ulang rumus lewat Insert > Equation.";
+
+const IC={};
+async function packImg(zip,path){
+  if(IC[path])return IC[path];
+  const ext=path.split(".").pop().toLowerCase();
+  if(!["png","jpg","jpeg","gif","webp","bmp"].includes(ext))throw new Error(`gambar berformat .${ext.toUpperCase()} tidak bisa tampil di HP. Simpan sebagai PNG/JPG lalu masukkan ulang`);
+  const f=zip.file(path);if(!f)throw new Error("file gambar tidak ditemukan");
+  const raw=await f.async("blob"),bm=await createImageBitmap(new Blob([raw],{type:"image/"+(ext=="jpg"?"jpeg":ext)}));
+  const s=Math.min(1,900/Math.max(bm.width,bm.height)),w=Math.round(bm.width*s),h=Math.round(bm.height*s);
+  const cv=document.createElement("canvas");cv.width=w;cv.height=h;const cx=cv.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,w,h);cx.drawImage(bm,0,0,w,h);
+  let q=.85,b;for(;;){b=await new Promise(r=>cv.toBlob(r,"image/webp",q));if(b.size<=90000||q<=.4)break;q-=.15}
+  if(b.type!="image/webp")b=await new Promise(r=>cv.toBlob(r,"image/jpeg",.8));
+  return IC[path]={blob:b,url:URL.createObjectURL(b),ext:b.type=="image/webp"?"webp":"jpg",kb:Math.round(b.size/1024),path}}
+
+async function parseDocx(file,say,Wt){
+  MW=new Set();
+  const zip=await JSZip.loadAsync(file),df=zip.file("word/document.xml");if(!df)throw new Error("Bukan file .docx yang valid.");
+  const dp=s=>new DOMParser().parseFromString(s,"application/xml");
+  const doc=dp(await df.async("string")),rels={},rf=zip.file("word/_rels/document.xml.rels");
+  if(rf)[...dp(await rf.async("string")).getElementsByTagName("Relationship")].forEach(r=>{let t=r.getAttribute("Target");rels[r.getAttribute("Id")]=t.startsWith("/")?t.slice(1):"word/"+t});
+  const blocks=kids(doc.getElementsByTagNameNS(NSW,"body")[0]);
+  const Q=[],glob=[],keys=[];let sec=null,qNum=null,cur=null,stim=null,nC=0,keyMode=false,instr=[];
+  const attach=q=>{if(stim&&(stim.a==null||(q.n0<=stim.b&&q.n1>=stim.a)))q.stim=stim.parts.join("\n")};
+  for(const b of blocks){
+    const l=ln(b);
+    if(l=="p"){
+      const p=pinfo(b,rels),pt=pl(p.t);
+      if(keyMode){if(pt)keys.push(pt.replace(/^\d+[\.\)]\s*/,""));continue}
+      const s=secOf(pt);if(s){sec=s;qNum=null;cur=null;stim=null;instr=[];continue}
+      if(pt.length<40&&/^kunci(\s+jawaban)?\s*:?$/i.test(pt)){keyMode=true;cur=null;continue}
+      if(!sec)continue;
+      if(!p.num&&/^stimulus\b/i.test(pt)){const m=pt.match(/(\d+)\s*(?:sampai|s\.?\/?d\.?|hingga|[-–])\s*(\d+)/i);stim={a:m?+m[1]:null,b:m?+m[2]:null,parts:[],on:true};cur=null;continue}
+      if(stim&&stim.on&&!p.num){if(hasC(p.t))stim.parts.push(p.t);continue}
+      if(stim)stim.on=false;
+      if(sec=="PG"||sec=="PGK"){
+        if(p.num){if(qNum==null)qNum=p.num;
+          if(p.num==qNum){nC++;cur={type:sec,n0:nC,n1:nC,parts:[p.t],items:[],warns:[]};attach(cur);Q.push(cur)}else if(cur)cur.items.push(p.t)}
+        else if(cur&&hasC(p.t)){
+          if(/^\(?[A-Ea-e][\.\)]\s/.test(pt))cur.items.push(p.t);else if(cur.items.length)cur.items[cur.items.length-1]+="\n"+p.t;else cur.parts.push(p.t)}
+        if(p.obj&&cur)cur.warns.push(OBJW)}
+      else if(sec=="BS"){
+        if(p.num){nC++;cur={type:"BS",n0:nC,n1:nC,parts:[p.t],warns:[]};attach(cur);Q.push(cur)}else if(cur&&hasC(p.t))cur.parts.push(p.t);
+        if(p.obj&&cur)cur.warns.push(OBJW)}
+      else if(sec=="JODOH"&&!p.num&&hasC(p.t))instr.push(p.t);
+    }else if(l=="tbl"){
+      const rows=kids(b).filter(x=>ln(x)=="tr").map(tr=>kids(tr).filter(x=>ln(x)=="tc").map(tc=>kids(tc).filter(x=>ln(x)=="p").map(p=>pinfo(p,rels).t).filter(hasC).join("\n")));
+      if(!rows.length)continue;
+      if(keyMode){rows.forEach((r,i)=>{const t=pl(r[r.length-1]);if(t&&!(i==0&&/kunci|jawaban|no\b/i.test(t)))keys.push(t)});continue}
+      if(sec!="JODOH")continue;
+      const hi=rows.findIndex(r=>r.some(c=>/kiri/i.test(c)));let li,ri;
+      if(hi>=0){li=rows[hi].findIndex(c=>/kiri/i.test(c));ri=rows[hi].findIndex(c=>/kanan/i.test(c))}else{li=rows[0].length-2;ri=rows[0].length-1}
+      const data=rows.slice(hi+1);
+      const left=data.map(r=>r[li]||"").filter(hasC).map((t,i)=>({id:String(i+1),text:t}));
+      const right=data.map(r=>r[ri]||"").filter(hasC).map((t,i)=>{const m=t.match(/^\s*([A-Za-z])[\.\)]\s*([\s\S]*)$/);return m?{id:m[1].toUpperCase(),text:m[2]}:{id:String.fromCharCode(65+i),text:t}});
+      cur={type:"JODOH",n0:nC+1,n1:nC+left.length,parts:[instr.join("\n")],left,right,warns:[]};nC+=left.length;attach(cur);Q.push(cur);instr=[]}
+  }
+  if(!Q.length)throw new Error("Tidak ada soal terbaca. Pastikan ada judul bagian (mis. SOAL PILIHAN GANDA), soal bernomor otomatis, dan opsi berupa daftar huruf.");
+  if(!keys.length)glob.push("Bagian 'Kunci Jawaban' tidak ditemukan atau kosong.");
+  let ki=0;const rows=[];
+  for(const q of Q){
+    const e=[],w=q.warns||[];let items=null,key=null,weight=1;const body=q.parts.filter(hasC).join("\n").trim();
+    if(!hasC(body)&&q.type!="JODOH")e.push("Teks soal kosong.");
+    if(q.type=="PG"||q.type=="PGK"){
+      weight=Wt[q.type];items=q.items.map((t,k)=>({key:String.fromCharCode(65+k),text:t.replace(/^\s*\(?[A-Ea-e][\.\)]\s+/,"")}));
+      if(items.length<2||items.length>5)e.push(`Jumlah opsi ${items.length}; harus 2 sampai 5 (daftar huruf di bawah soal).`);
+      const kt=keys[ki++],L=kt?letters(kt):[];
+      if(kt==null)e.push("Kunci jawaban kosong (jumlah kunci kurang dari jumlah soal).");
+      else if(!L.length)e.push(`Kunci "${kt}" tidak terbaca.`);
+      else if(L.some(x=>x.charCodeAt(0)-65>=items.length))e.push(`Kunci "${kt}" melebihi jumlah opsi (${items.length}).`);
+      else if(q.type=="PG"&&L.length!=1)e.push(`Soal PG punya ${L.length} kunci ("${kt}"). Pindahkan ke bagian Pilihan Ganda Kompleks.`);
+      else{key=q.type=="PG"?L[0]:L;if(q.type=="PGK"&&L.length==1)w.push("PGK hanya punya 1 kunci; pastikan sudah benar.")}}
+    else if(q.type=="BS"){
+      weight=Wt.BS;items=[{text:""}];const kt=keys[ki++],v=kt==null?null:bsv(kt);
+      if(kt==null)e.push("Kunci jawaban kosong (jumlah kunci kurang dari jumlah soal).");else if(v===null)e.push(`Kunci "${kt}" tidak terbaca; tulis B/S atau Benar/Salah.`);else key=[v]}
+    else{
+      weight=Math.max(1,q.left.length)*Wt.JODOH;items={left:q.left,right:q.right};
+      if(q.left.length<2||q.right.length<2)e.push("Menjodohkan butuh minimal 2 baris kiri dan 2 baris kanan di tabel.");
+      const k={},miss=[];q.left.forEach(lf=>{const kt=keys[ki++],L=kt?letters(kt)[0]:null;if(!L||!q.right.some(r=>r.id==L))miss.push(lf.id+(kt?` ("${kt}")`:""));else k[lf.id]=L});
+      if(miss.length)e.push(`Kunci tidak valid/kosong untuk baris kiri: ${miss.join(", ")}.`);else key=k}
+    rows.push({no:q.n0==q.n1?String(q.n0):q.n0+"–"+q.n1,type:q.type,weight,body,stim:q.stim||"",items,key,errors:e,warns:w})}
+  if(keys.length!=ki)glob.push(`Jumlah kunci (${keys.length}) tidak sama dengan jumlah yang dibutuhkan (${ki}). Periksa daftar Kunci Jawaban.`);
+  const paths=[...new Set(rows.flatMap(r=>qtexts(r).flatMap(t=>[...t.matchAll(TOK)].map(m=>m[1]))))];let n=0;
+  for(const p of paths){say(`Memproses gambar ${++n} dari ${paths.length}…`);
+    try{await packImg(zip,p)}catch(x){rows.filter(r=>qtexts(r).some(t=>t.includes(`{{img:${p}}}`))).forEach(r=>r.errors.push("Gambar: "+x.message))}}
+  const gw=MW.size?[`Ada bentuk rumus yang kurang umum (${[...MW].join(", ")}). Periksa rumus di pratinjau.`]:[];
+  return{rows,glob,gw}}
+
+/* ---- Pratinjau & simpan ---- */
+function showPreview(){
+  const R=PR.rows,ne=R.filter(q=>q.errors.length).length,nw=R.filter(q=>q.warns.length).length,cnt={};R.forEach(q=>cnt[q.type]=(cnt[q.type]||0)+1);
+  let last=null;
+  const cards=R.map(q=>{let h="";
+    if(q.stim&&q.stim!==last)h+=`<div class="card" style="border-style:dashed"><b>Stimulus</b><div class="body">${pvw(q.stim)}</div></div>`;last=q.stim||null;
+    const kk=q.key,ok=k=>kk&&(Array.isArray(kk)?kk.includes(k):kk==k);
+    let inner="";
+    if(q.type=="JODOH")inner=`<div class="g2"><div>${q.items.left.map(x=>`<div class="op">${x.id}. ${pvw(x.text)}</div>`).join("")}</div><div>${q.items.right.map(x=>`<div class="op">${x.id}. ${pvw(x.text)}</div>`).join("")}</div></div><div class="ok">Kunci: ${kk?Object.entries(kk).map(([a,b])=>a+"→"+b).join(", "):"—"}</div>`;
+    else if(q.type=="BS")inner=`<div class="${kk?"ok":"err"}">Kunci: ${kk?(kk[0]?"Benar":"Salah"):"—"}</div>`;
+    else inner=q.items.map(o=>`<div class="op ${ok(o.key)?"k":""}" dir="auto">${o.key}. ${pvw(o.text)}</div>`).join("");
+    return h+`<div class="card q ${q.errors.length?"e":q.warns.length?"w":""}"><div><span class="tag">No ${esc(q.no)}</span><span class="tag">${q.type}</span><span class="tag">bobot ${q.weight}</span></div><div class="body" dir="auto">${pvw(q.body)}</div>${inner}
+    ${q.errors.map(e=>`<div class="err">✖ ${esc(e)}</div>`).join("")}${q.warns.map(e=>`<div class="wn">⚠ ${esc(e)}</div>`).join("")}</div>`}).join("");
+  const blocked=ne+PR.glob.length;
+  $("#pv").innerHTML=`<div class="card"><h2>Pratinjau: ${R.length} soal</h2><p class="mut">${Object.entries(cnt).map(([k,v])=>`${k}: ${v}`).join(" · ")}</p>
+  ${PR.glob.map(g=>`<p class="err">✖ ${esc(g)}</p>`).join("")}${PR.gw.map(g=>`<p class="wn">⚠ ${esc(g)}</p>`).join("")}
+  <p>${blocked?`<span class="err">⚠ Ada masalah yang harus diperbaiki di Word, lalu unggah ulang.</span>`:'<span class="ok">✓ Semua soal terbaca dan punya kunci.</span>'} ${nw?`<span class="wn"> ${nw} soal perlu diperiksa.</span>`:""}</p><br>
+  <button id="sv" ${blocked?"disabled":""}>Simpan paket soal</button><span id="sm" class="mut" style="margin-left:10px"></span></div><div id="ql">${cards}</div>`;
+  mathR($("#ql"));setTimeout(()=>mathR($("#ql")),600);$("#sv").onclick=save}
+async function save(){
+  const R=PR.rows,say=t=>$("#sm").textContent=t;$("#sv").disabled=true;let id=null;
+  try{say("Membuat paket…");
+    const ex=await db("exams",{method:"POST",prefer:"return=representation",body:{subject_id:+$("#sj").value,title:$("#tt").value.trim(),kind:$("#kd").value,duration_minutes:+$("#du").value||60,status:"draft"}});id=ex[0].id;
+    const paths=[...new Set(R.flatMap(r=>qtexts(r).flatMap(t=>[...t.matchAll(TOK)].map(m=>m[1]))))],urls={};let n=0;
+    for(const p of paths){say(`Mengunggah gambar ${++n}/${paths.length}…`);const im=IC[p],name=`${id}/${n}.${im.ext}`;
+      const r=await fetch(`${U}/storage/v1/object/soal-images/${name}`,{method:"POST",headers:{apikey:K,Authorization:"Bearer "+T.access,"Content-Type":im.blob.type,"x-upsert":"true"},body:im.blob});
+      if(!r.ok)throw new Error("Gagal mengunggah gambar.");urls[p]=`${U}/storage/v1/object/public/soal-images/${name}`}
+    const sub=s=>(s||"").replace(TOK,(m,p)=>`{{img:${urls[p]}}}`);
+    say("Menyimpan soal…");const Q=[],KEYS=[];
+    R.forEach((q,i)=>{const qid=crypto.randomUUID();
+      const items=q.type=="JODOH"?{left:q.items.left.map(x=>({id:x.id,text:sub(x.text)})),right:q.items.right.map(x=>({id:x.id,text:sub(x.text)}))}:q.type=="BS"?[{text:""}]:q.items.map(o=>({key:o.key,text:sub(o.text)}));
+      Q.push({id:qid,exam_id:id,no:i+1,type:q.type,body:sub((q.stim?q.stim+"\n\n":"")+q.body),image_url:null,items,weight:q.weight});KEYS.push({question_id:qid,answer:q.key})});
+    for(let i=0;i<Q.length;i+=40)await db("questions",{method:"POST",body:Q.slice(i,i+40)});
+    for(let i=0;i<KEYS.length;i+=40)await db("question_keys",{method:"POST",body:KEYS.slice(i,i+40)});
+    await db(`exams?id=eq.${id}`,{method:"PATCH",body:{status:"ready"}});
+    $("#pv").innerHTML=`<div class="card"><h2 class="ok">✓ ${R.length} soal tersimpan</h2><p>Paket "${esc($("#tt").value)}" siap dijadwalkan oleh admin.</p></div>`;PR=null}
+  catch(e){if(id)await db(`exams?id=eq.${id}`,{method:"DELETE"}).catch(()=>{});say("");$("#sv").disabled=false;toast("Gagal menyimpan: "+e.message)}}
+
+(async()=>{if(T)try{const pr=await db(`profiles?id=eq.${T.uid}&select=full_name,role`);if(pr.length){T.role=pr[0].role;T.name=pr[0].full_name;viewMain();return}}catch(e){}viewLogin()})();
+</script>
+</body>
+</html>
