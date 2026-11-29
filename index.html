@@ -210,6 +210,18 @@ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0
 .card,.sv,.sv-card,.ssheet,.sbar,.sfoot{background:rgba(24,24,30,.94)}.side{background:rgba(18,18,24,.96)}}
 @media(prefers-reduced-motion:reduce){button,.btn{transition:none}button:hover:not(:disabled){transform:none}}
 @media print{body::before{display:none}html{background:#fff}}
+/* Header login: logo Sumatera Barat | nama sekolah + judul ujian | logo sekolah */
+.lghd{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.lgt{flex:1;min-width:0;text-align:center}
+.lgt h1{font-size:clamp(1.05rem,2.7vw,1.5rem);line-height:1.25;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+.lgt p{margin-top:4px}
+.lgb{flex:none;width:86px;height:86px;display:grid;place-items:center;padding:8px;border-radius:22px;
+background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(228,232,238,.92));border:1px solid rgba(255,255,255,.7);
+box-shadow:inset 0 1px 0 #fff,inset 0 -2px 6px rgba(0,0,0,.12),0 10px 24px rgba(0,0,0,.5)}
+.lgb img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.lghd.nologo .lgb{display:none}
+@media(max-width:520px){.lghd{gap:8px}.lgb{width:60px;height:60px;padding:5px;border-radius:15px}}
+
 </style>
 </head>
 <body>
@@ -915,8 +927,10 @@ async function paneSt(){
   <div class="g2"><div><label>Password lama</label><input id="pwo" type="password" autocomplete="current-password"></div><div></div><div><label>Password baru</label><input id="pwn" type="password" autocomplete="new-password"></div><div><label>Ulangi password baru</label><input id="pwc" type="password" autocomplete="new-password"></div></div>
   <label class="sv-kt" style="margin-top:10px"><input type="checkbox" id="pws">Tampilkan password</label><button id="pwgo">Ganti password</button><p id="pwm" style="margin-top:8px;min-height:1.4em"></p></div>
   <div class="card"><h2>Identitas sekolah</h2><div class="g2"><div><label>Semester & tahun ajaran (judul Excel rekap)</label><input id="pta" value="${esc(g("tahun_ajaran")||"GANJIL TA. 2026/2027")}"></div><div><label>Nama sekolah</label><input id="pn" value="${esc(g("school_name"))}"></div><div><label>Judul ujian di halaman siswa</label><input id="pt" value="${esc(g("exam_title"))}"></div></div><br><button id="psv">Simpan</button></div>
-  <div class="card"><h2>Logo sekolah</h2><p class="mut">Tampil di halaman login siswa dan saat mengerjakan. PNG/JPG, otomatis diperkecil.</p>${g("logo_url")?`<img src="${esc(g("logo_url"))}" alt="Logo" style="height:80px;background:#fff;border-radius:10px;padding:6px;margin:8px 0;display:block">`:'<p class="wn">Belum ada logo.</p>'}
+  <div class="card"><h2>Logo sekolah</h2><p class="mut">Tampil di sebelah <b>kanan</b> judul pada halaman login, dan di halaman siswa saat mengerjakan. PNG/JPG, otomatis diperkecil.</p>${g("logo_url")?`<img src="${esc(g("logo_url"))}" alt="Logo" style="height:80px;background:#fff;border-radius:10px;padding:6px;margin:8px 0;display:block">`:'<p class="wn">Belum ada logo.</p>'}
   <input type="file" id="plf" accept="image/png,image/jpeg,image/webp"> <button class="ghost" id="plx" ${g("logo_url")?"":"disabled"}>Hapus logo</button></div>
+  <div class="card"><h2>Logo Sumatera Barat</h2><p class="mut">Tampil di sebelah <b>kiri</b> judul pada halaman login. PNG/JPG (disarankan PNG berlatar transparan), otomatis diperkecil.</p>${g("logo_prov_url")?`<img src="${esc(g("logo_prov_url"))}" alt="Logo Sumatera Barat" style="height:80px;background:#fff;border-radius:10px;padding:6px;margin:8px 0;display:block">`:'<p class="wn">Belum ada logo.</p>'}
+  <input type="file" id="pvf" accept="image/png,image/jpeg,image/webp"> <button class="ghost" id="pvx" ${g("logo_prov_url")?"":"disabled"}>Hapus logo</button></div>
   <div class="card"><h2>Template soal untuk guru</h2><p class="mut">File Word yang dapat diunduh guru di panel guru.</p>
   ${tp.length?`<table>${tp.map(t=>`<tr><td>${esc(t.title)}</td><td><a href="${esc(t.file_url)}" target="_blank" style="color:var(--cy)">Unduh</a></td><td><button class="red" data-td="${t.id}">Hapus</button></td></tr>`).join("")}</table>`:'<p class="mut">Belum ada template.</p>'}
   <div class="g2"><div><label>Nama template</label><input id="tn" placeholder="mis. Form soal SAS Ganjil"></div><div><label>File Word (.docx)</label><input type="file" id="tf" accept=".docx"></div></div><br><button id="tup">Unggah template</button></div>`;
@@ -924,6 +938,8 @@ async function paneSt(){
   $("#psv").onclick=async()=>{try{await setKV({school_name:$("#pn").value.trim(),exam_title:$("#pt").value.trim(),tahun_ajaran:$("#pta").value.trim()});toast("Tersimpan.")}catch(e){toast(e.message)}};
   $("#plf").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const b=await shrink(f,320),u=await store("assets","logo.png",b);await setKV({logo_url:u+"?v="+Date.now()});toast("Logo diperbarui.");paneSt()}catch(x){toast(x.message)}};
   $("#plx").onclick=async()=>{if(!confirm("Hapus logo?"))return;try{await setKV({logo_url:""});paneSt()}catch(e){toast(e.message)}};
+  $("#pvf").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const b=await shrink(f,320),u=await store("assets","logo_sumbar.png",b);await setKV({logo_prov_url:u+"?v="+Date.now()});toast("Logo Sumatera Barat diperbarui.");paneSt()}catch(x){toast(x.message)}};
+  $("#pvx").onclick=async()=>{if(!confirm("Hapus logo Sumatera Barat?"))return;try{await setKV({logo_prov_url:""});await ensure();await fetch(`${U}/storage/v1/object/assets/logo_sumbar.png`,{method:"DELETE",headers:{apikey:K,Authorization:"Bearer "+T.access}}).catch(()=>{});paneSt()}catch(e){toast(e.message)}};
   $("#tup").onclick=async()=>{const f=$("#tf").files[0];if(!f){toast("Pilih file .docx dulu.");return}
     try{const nm=Date.now()+"-"+f.name.replace(/[^\w.\-]/g,"_"),u=await store("templates",nm,f);await db("templates",{method:"POST",body:{title:$("#tn").value.trim()||f.name,description:"",file_url:u}});toast("Template diunggah.");paneSt()}catch(e){toast(e.message)}};
   p.onclick=async e=>{const b=e.target.closest("button[data-td]");if(!b||!confirm("Hapus template ini?"))return;const t=tp.find(x=>x.id==b.dataset.td);
@@ -1259,6 +1275,10 @@ return{has:()=>!!S,enter(r){S=r;saveS();viewHome()},resume(){viewHome()},clear()
 
 /* ================= LOGIN TERPADU ================= */
 const ERR_LOCK="Terlalu banyak percobaan. Tunggu 5 menit lalu coba lagi.",ERR_NET="Tidak bisa terhubung. Periksa sinyal, lalu coba lagi.";
+/* Kotak logo di header login. Logo yang gagal dimuat/tidak ada disembunyikan; bila keduanya tidak ada, judul tetap di tengah. */
+const lgBox=(u,alt)=>`<span class="lgb">${u?`<img src="${esc(u)}" alt="${esc(alt)}">`:""}</span>`;
+function lgFix(){const hd=$(".lghd");if(!hd)return;const bx=[...hd.querySelectorAll(".lgb")],ok=bx.filter(b=>{const i=b.querySelector("img");return i&&!i.dataset.bad});
+  hd.classList.toggle("nologo",!ok.length);bx.forEach(b=>b.style.visibility=ok.includes(b)?"visible":"hidden")}
 const brandL=()=>`${cfg.logo_url?`<img class="slogo" src="${esc(cfg.logo_url)}" alt="Logo">`:""}<h1>${esc(cfg.school_name||"CBT")}</h1>`;
 async function rpcL(fn,args){
   for(let i=0;;i++){
@@ -1283,7 +1303,7 @@ async function doLogin(u,p){
 }
 function showLogin(msg=""){
   app.className="";
-  app.innerHTML=`<div class="swrap"><div class="card" style="text-align:center">${brandL()}<p class="mut" style="margin-top:4px">${esc(cfg.exam_title||"Ujian Berbasis Komputer")}</p></div>
+  app.innerHTML=`<div class="swrap"><div class="card"><div class="lghd">${lgBox(cfg.logo_prov_url||`${SUPABASE_URL}/storage/v1/object/public/assets/logo_sumbar.png`,"Logo Provinsi Sumatera Barat")}<div class="lgt"><h1>${esc(cfg.school_name||"CBT")}</h1><p class="mut">${esc(cfg.exam_title||"Ujian Berbasis Komputer")}</p></div>${lgBox(cfg.logo_url,"Logo sekolah")}</div></div>
   <div class="jur">${JUR.map(j=>`<div style="--c:${j.c}">${j.i}<span>${j.n}</span></div>`).join("")}</div>
   <div class="card"><label for="u">Username</label><input id="u" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
   <label for="p">Password</label><input id="p" type="password" autocomplete="current-password" autocapitalize="off">
@@ -1293,6 +1313,7 @@ function showLogin(msg=""){
   const go=async()=>{const u=$("#u").value.trim(),p=$("#p").value.trim();if(!u||!p){$("#m").textContent="Isi username dan password.";return}
     $("#go").disabled=true;$("#m").textContent="";
     const m=await doLogin(u,p);if(m){const e=$("#m");if(e){e.textContent=m;$("#go").disabled=false}}};
+  document.querySelectorAll(".lghd img").forEach(i=>{i.onerror=()=>{i.dataset.bad=1;lgFix()};if(i.complete&&!i.naturalWidth)i.dataset.bad=1});lgFix();
   $("#go").onclick=go;$("#p").onkeydown=$("#u").onkeydown=e=>{if(e.key=="Enter")go()};
   $("#sp").onchange=e=>$("#p").type=e.target.checked?"text":"password";
 }
