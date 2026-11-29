@@ -83,7 +83,7 @@ textarea{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line)
 .row2{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .opt{display:flex;gap:10px;align-items:flex-start;margin:8px 0}.opt input[type=radio],.opt input[type=checkbox]{width:22px;height:22px;flex:none;margin-top:10px}
 .opt .lt{flex:none;width:28px;height:28px;margin-top:8px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);font-size:.85rem}.opt select{width:76px;flex:none}.opt label{display:flex;gap:8px;align-items:center;margin:0;color:var(--txt)}
-#toast{position:fixed;left:16px;right:16px;top:12px;background:var(--warn);color:#2a1d00;padding:10px 14px;border-radius:10px;display:none;z-index:9;font-weight:600}
+#toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);width:max-content;max-width:min(620px,calc(100vw - 32px));background:var(--warn);color:#1f1500;padding:12px 18px;border-radius:12px;display:none;z-index:1000;font-weight:600;font-size:.98rem;line-height:1.45;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.55),0 0 0 2px rgba(0,0,0,.25);cursor:pointer;overflow-wrap:anywhere}
 .mxt{width:100%;border-collapse:collapse;min-width:760px}.mxt th{font-size:.78rem;color:var(--mut);font-weight:600}.mxt td{padding:4px}.mxt select{padding:6px 4px;font-size:.82rem;min-width:0}
 .scroll{overflow-x:auto}.sm{font-size:.85rem}.mono{font-family:ui-monospace,Consolas,monospace}.row2 button.ghost{padding:8px 12px}
 #pr{display:none}
@@ -147,7 +147,7 @@ const $=s=>document.querySelector(s),app=$("#app");
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const rt=s=>esc(s).replace(/\{\{(\/?)([biu])\}\}/g,"<$1$2>").replace(/([\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF][\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF\u064B-\u065F\u0670\s]*)/g,'<span class="ar" dir="rtl">$1</span>');
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
-const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t.h);t.h=setTimeout(()=>t.style.display="none",4500)};
+const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t.h);t.title="Klik untuk menutup";t.onclick=()=>{clearTimeout(t.h);t.style.display="none"};t.h=setTimeout(()=>t.style.display="none",Math.max(4500,String(m).length*70))};
 const mathR=el=>{if(window.renderMathInElement)try{renderMathInElement(el,{delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false}],throwOnError:false})}catch(e){}};
 let T=null;try{T=JSON.parse(lsGet("cbt_g")||"null")}catch(e){}
 const saveT=()=>T?lsSet("cbt_g",JSON.stringify(T)):lsDel("cbt_g");
@@ -1019,7 +1019,7 @@ const COL=["#22d3ee","#fbbf24","#fb7185","#34d399","#a78bfa","#f97316"];
 let S=null,E=null,tick,homeT,off=0;try{S=JSON.parse(lsGet("cbt_s")||"null")}catch(e){}
 const saveS=()=>S?lsSet("cbt_s",JSON.stringify(S)):lsDel("cbt_s"),now=()=>Date.now()+off;
 const fmt=iso=>new Date(iso).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Jakarta"}).replace(".",":");
-function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t.h);t.h=setTimeout(()=>t.style.display="none",4000)}
+function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t.h);t.title="Klik untuk menutup";t.onclick=()=>{clearTimeout(t.h);t.style.display="none"};t.h=setTimeout(()=>t.style.display="none",Math.max(4000,String(m).length*70))}
 
 async function rpc(fn,args={},tries=1){
   for(let i=0;i<tries;i++){
