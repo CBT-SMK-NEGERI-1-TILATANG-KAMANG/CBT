@@ -225,7 +225,7 @@ box-shadow:inset 0 1px 0 #fff,inset 0 -2px 6px rgba(0,0,0,.12),0 10px 24px rgba(
 </style>
 </head>
 <body>
-<div id="app"></div><div id="toast"></div>
+<div id="app"></div><div id="toast"></div><div id="pr"></div>
 <script>
 /* ===== Pengaturan Supabase (sudah terisi sesuai proyek Anda) ===== */
 const U="https://zyesxwwjrpqotgdxvgnx.supabase.co";
@@ -288,7 +288,7 @@ function viewMain(){
   app.innerHTML=`<div class="shell"><div class="sidecol"><aside class="side" id="side"><div class="brand"><div class="logo">${ico("logo")}</div><div class="brandtxt"><h1>${admin?"Admin":"Guru"} CBT</h1><span class="nm">${esc(T.name||"")}</span></div></div>
   <nav class="tabs" id="tabs">${M.map(([k,n,i])=>`<button data-t="${k}" title="${n}">${ico(i)}<span class="lbl">${n}</span></button>`).join("")}</nav>
   <button id="out" title="Keluar">${ico("out")}<span class="lbl">Keluar</span></button></aside></div>
-  <main class="main"><div id="seg"></div><div id="pane"></div></main></div><div id="pr"></div>`;
+  <main class="main"><div id="seg"></div><div id="pane"></div></main></div>`;
   const sd=$("#side"),touch=()=>matchMedia("(hover:none)").matches;
   sd.addEventListener("click",e=>{if(touch()&&!sd.classList.contains("open")){e.preventDefault();e.stopPropagation();sd.classList.add("open")}},true);
   document.addEventListener("click",e=>{if(!sd.contains(e.target))sd.classList.remove("open")});
@@ -919,7 +919,7 @@ async function printCards(C){
   const c=$("#sfc").value,L=STU.filter(s=>!c||s.class_id==c),no=L.filter(s=>!s.token).length,set=await db("app_settings?select=key,value").catch(()=>[]),g=k=>(set.find(x=>x.key==k)||{}).value||"";
   if(!L.length){toast("Tidak ada siswa.");return}if(no&&!confirm(no+" siswa belum punya token dan tidak dicetak. Lanjutkan?"))return;
   const url=location.href.replace(/[^/]*$/,"").replace(/\?.*$/,""),by={};L.filter(s=>s.token).forEach(s=>(by[s.class_id]=by[s.class_id]||[]).push(s));
-  $("#pr").innerHTML=C.filter(x=>by[x.id]).map(k=>`<div class="kcls">${esc(k.name)}</div><div class="kg">${by[k.id].map(s=>`<div class="kc"><h4>${esc(g("school_name"))}</h4><b>Kartu Ujian CBT</b><br>${esc(s.name)}<br>Kelas ${esc(k.name)}<br>Username (NISN): <b>${esc(s.nisn)}</b><div class="tk">${esc(s.token)}</div><br><small>Alamat ujian: ${esc(url)}<br>Jangan berikan kartu ini kepada orang lain.</small></div>`).join("")}</div>`).join("");
+  $("#pr").innerHTML=C.filter(x=>by[x.id]).map(k=>`<div class="kcls">${esc(k.name)}</div><div class="kg">${by[k.id].map(s=>`<div class="kc"><h4>${esc(g("school_name"))}</h4><b>Kartu Ujian CBT</b><br>${esc(s.name)}<br>Kelas ${esc(k.name)}<br>Username (NISN): <b>${esc(s.nisn)}</b><br>Password (token):<br><div class="tk">${esc(s.token)}</div><br><small>Alamat ujian: ${esc(url)}<br>Jangan berikan kartu ini kepada orang lain.</small></div>`).join("")}</div>`).join("");
   setTimeout(()=>{window.print();setTimeout(()=>$("#pr").innerHTML="",500)},150)}
 
 /* ---------- PENGATURAN ---------- */
