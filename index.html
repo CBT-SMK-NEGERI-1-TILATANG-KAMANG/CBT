@@ -226,7 +226,7 @@ async function paneGr(){
   <input type="file" id="gfl" accept=".xlsx,.csv" hidden><p class="mut sm" style="margin-top:8px">Isi kolom <b>nama</b> dan <b>nip</b> (NIP/NUPTK; kosongkan jika tidak punya, sistem membuat ID acak). Username dan password awal guru sama dengan NIP/NUPTK.</p><div id="gpv"></div></div>
   <div class="card"><h2>Tambah guru</h2><div class="g2"><div><label>Nama guru</label><input id="gn"></div><div><label>NIP/NUPTK (kosongkan jika tidak punya)</label><input id="gi" inputmode="numeric"></div></div>
   <p class="mut" style="margin:8px 0">Username dan password awal sama dengan NIP/NUPTK. Jika kosong, sistem membuat ID acak 10 angka.</p><button id="ga">Tambah guru</button><p id="gm" style="margin-top:8px"></p></div>
-  <div class="card"><h2>Daftar guru (${rows.length})</h2><table><tr><th>Nama</th><th>Username / password awal</th><th></th></tr>${rows.map(x=>`<tr><td>${esc(x.full_name)}</td><td class="mono">${esc(x.username)}</td><td><button class="red" data-g="${x.id}">Cabut akses</button></td></tr>`).join("")}</table></div>`;
+  <div class="card"><div class="row" style="margin-bottom:8px"><h2 style="margin:0">Daftar guru (${rows.length})</h2><button id="gdl">Unduh akun guru (Excel)</button></div><table><tr><th>Nama</th><th>Username / password awal</th><th></th></tr>${rows.map(x=>`<tr><td>${esc(x.full_name)}</td><td class="mono">${esc(x.username)}</td><td><button class="red" data-g="${x.id}">Cabut akses</button></td></tr>`).join("")}</table></div>`;
   $("#ga").onclick=async()=>{
     const nm=$("#gn").value.trim();let id=$("#gi").value.trim().replace(/\s/g,"");
     if(!nm){$("#gm").textContent="Isi nama guru.";return}
@@ -239,7 +239,7 @@ async function paneGr(){
       await db("profiles",{method:"POST",body:{id:uid,full_name:nm,username:id,role:"guru"}});
       toast(`Guru ditambahkan. Username & password: ${id}`);paneGr()}
     catch(e){$("#gm").innerHTML=`<span class="err">${esc(e.message)}</span>`;$("#ga").disabled=false}};
-  $("#gtpl").onclick=()=>dlTpl("guru").catch(x=>toast(x.message));
+  $("#gtpl").onclick=()=>dlTpl("guru").catch(x=>toast(x.message));$("#gdl").onclick=()=>dlGuru(rows).catch(x=>toast("Gagal mengunduh: "+x.message));
   $("#gimp").onclick=()=>$("#gfl").click();$("#gfl").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)impGuru(f,rows).catch(x=>toast("Gagal membaca file: "+x.message))};
   p.onclick=async e=>{const b=e.target.closest("button[data-g]");if(!b||!confirm("Cabut akses guru ini? Paket soalnya tetap ada."))return;try{await db(`profiles?id=eq.${b.dataset.g}`,{method:"DELETE"});paneGr()}catch(x){toast(x.message)}}}
 
@@ -781,7 +781,7 @@ async function saveJd(orig){
 async function paneSw(){
   const p=$("#pane"),tk=TK;p.innerHTML=LOAD;
   const [C,S]=await Promise.all([cls(),db("students?select=id,nisn,nis,name,class_id,token&order=class_id,name&limit=2000")]);if(tk!=TK)return;STU=S;
-  p.innerHTML=`<div class="card"><div class="row"><h2 style="margin:0">Siswa (<span id="scn"></span>)</h2><div class="row2" style="margin:0"><button class="ghost" id="stpl">Unduh template siswa</button><button id="simp">Unggah template siswa</button><button class="ghost" id="stk">Buat token yang belum ada</button><button class="ghost" id="stk2">Buat ulang semua token</button><button class="ghost" id="spr">Cetak kartu token</button></div></div>
+  p.innerHTML=`<div class="card"><div class="row"><h2 style="margin:0">Siswa (<span id="scn"></span>)</h2><div class="row2" style="margin:0"><button class="ghost" id="stpl">Unduh template siswa</button><button id="simp">Unggah template siswa</button><button class="ghost" id="stk">Buat token yang belum ada</button><button class="ghost" id="stk2">Buat ulang semua token</button><button class="ghost" id="spr">Cetak kartu token</button><button id="sdl">Unduh data siswa (Excel)</button></div></div>
   <input type="file" id="sfl" accept=".xlsx,.csv" hidden><div class="g2" style="margin-top:8px"><div><label>Kelas</label><select id="sfc"><option value="">Semua kelas</option>${C.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></div><div><label>Cari nama / NISN</label><input id="sfq"></div></div></div>
   <p class="mut sm" style="margin:-4px 4px 10px">Cara mengisi: klik <b>Unduh template siswa</b>, isi datanya (kolom <b>nisn, nis, nama, kelas</b>), lalu klik <b>Unggah template siswa</b>. File .xlsx atau .csv diterima. Jadikan kolom NISN dan NIS berformat Teks agar angka 0 di depan tidak hilang.</p><div id="simpv"></div><div class="card scroll"><div id="stb"></div></div>`;
   const draw=()=>{const c=$("#sfc").value,q=$("#sfq").value.trim().toLowerCase(),L=STU.filter(s=>(!c||s.class_id==c)&&(!q||s.name.toLowerCase().includes(q)||s.nisn.includes(q)));
@@ -790,7 +790,7 @@ async function paneSw(){
   draw();$("#sfc").onchange=$("#sfq").oninput=draw;
   $("#stpl").onclick=()=>dlTpl("siswa",C).catch(x=>toast(x.message));$("#simp").onclick=()=>$("#sfl").click();$("#sfl").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(f)impFile(f,C).catch(x=>toast("Gagal membaca file: "+x.message))};
   const gen=async ow=>{if(ow&&!confirm("Buat ulang SEMUA token? Token lama tidak berlaku lagi dan kartu harus dicetak ulang."))return;try{const n=await db("rpc/generate_tokens",{method:"POST",body:{p_class_id:null,p_overwrite:ow}});toast(n+" token dibuat.");paneSw()}catch(x){toast(x.message)}};
-  $("#stk").onclick=()=>gen(false);$("#stk2").onclick=()=>gen(true);$("#spr").onclick=()=>printCards(C);
+  $("#stk").onclick=()=>gen(false);$("#stk2").onclick=()=>gen(true);$("#spr").onclick=()=>printCards(C);$("#sdl").onclick=()=>dlSiswa(C).catch(x=>toast("Gagal mengunduh: "+x.message));
   p.onclick=async e=>{const b=e.target.closest("button");if(!b)return;
     if(b.dataset.nt){const s=STU.find(x=>x.id==b.dataset.nt);if(!confirm("Buat token baru untuk "+s.name+"?"))return;const r=10000+crypto.getRandomValues(new Uint32Array(1))[0]%90000;
       try{await db(`students?id=eq.${s.id}`,{method:"PATCH",body:{token:`${s.nis}/${r}`,fail_count:0,locked_until:null}});paneSw()}catch(x){toast(x.message)}}
@@ -906,6 +906,51 @@ async function dlTpl(kind,C){
   z.file("xl/worksheets/sheet2.xml",sheet([["",110,0]],L.map((t,i)=>[[t,i?0:2]])));
   saveAs(await z.generateAsync({type:"blob",mimeType:CT+"sheet"}),siswa?"template_siswa.xlsx":"template_guru.xlsx");
 }
+
+/* ---------- UNDUH DATA AKUN SISWA & GURU (Excel) ---------- */
+/* sheets: [{name, cols:[[judul,lebar,"n"?]], rows:[[...]]}]. Kolom bertipe "n" disimpan sebagai angka; selain itu teks (angka 0 di depan aman). */
+async function dlXlsx(fname,sheets,title,note){
+  if(!window.JSZip)throw new Error("Pustaka belum termuat. Periksa internet lalu coba lagi.");
+  const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',CT="application/vnd.openxmlformats-officedocument.spreadsheetml.",RT="http://schemas.openxmlformats.org/officeDocument/2006/relationships/",SM="http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+  const used=new Set(),sn=n=>{const b=String(n||"Data").replace(/[\[\]:*?\/\\]/g,"-").trim().slice(0,26)||"Data";let x=b,i=2;while(used.has(x.toLowerCase()))x=b+"_"+(i++);used.add(x.toLowerCase());return x};
+  const names=sheets.map(h=>sn(h.name)),L=i=>String.fromCharCode(65+i);
+  const tx=(r,c,t,st)=>`<c r="${L(c)}${r}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xe(t)}</t></is></c>`;
+  const sheetXml=h=>{const nc=h.cols.length,last=L(nc-1),n=h.rows.length;
+    const hd=`<row r="3" ht="22" customHeight="1">${h.cols.map((c,i)=>tx(3,i,c[0],2)).join("")}</row>`;
+    const body=h.rows.map((r,i)=>{const rn=4+i;return`<row r="${rn}">${h.cols.map((c,j)=>c[2]=="n"&&r[j]!==""&&r[j]!=null?`<c r="${L(j)}${rn}" s="4"><v>${Number(r[j])}</v></c>`:tx(rn,j,r[j]==null?"":r[j],1)).join("")}</row>`}).join("");
+    return`${X}<worksheet xmlns="${SM}"><dimension ref="A1:${last}${3+n}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${h.cols.map((c,i)=>`<col min="${i+1}" max="${i+1}" width="${c[1]}" customWidth="1"/>`).join("")}</cols><sheetData><row r="1" ht="22" customHeight="1">${tx(1,0,title,3)}</row><row r="2">${tx(2,0,note||"",5)}</row>${hd}${body}</sheetData><autoFilter ref="A3:${last}${3+n}"/><mergeCells count="2"><mergeCell ref="A1:${last}1"/><mergeCell ref="A2:${last}2"/></mergeCells><pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToHeight="0"/></worksheet>`};
+  const z=new JSZip();
+  z.file("[Content_Types].xml",`${X}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${CT}sheet.main+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${CT}worksheet+xml"/>`).join("")}<Override PartName="/xl/styles.xml" ContentType="${CT}styles+xml"/></Types>`);
+  z.file("_rels/.rels",`${X}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RT}officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+  z.file("xl/workbook.xml",`${X}<workbook xmlns="${SM}" xmlns:r="${RT.slice(0,-1)}"><sheets>${names.map((n,i)=>`<sheet name="${xe(n)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("")}</sheets></workbook>`);
+  z.file("xl/_rels/workbook.xml.rels",`${X}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${RT}worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length+1}" Type="${RT}styles" Target="styles.xml"/></Relationships>`);
+  z.file("xl/styles.xml",`${X}<styleSheet xmlns="${SM}"><fonts count="5"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF666666"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF155E75"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF9CA3AF"/></left><right style="thin"><color rgb="FF9CA3AF"/></right><top style="thin"><color rgb="FF9CA3AF"/></top><bottom style="thin"><color rgb="FF9CA3AF"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="49" fontId="4" fillId="2" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
+  sheets.forEach((h,i)=>z.file(`xl/worksheets/sheet${i+1}.xml`,sheetXml(h)));
+  saveAs(await z.generateAsync({type:"blob",mimeType:CT+"sheet",compression:"DEFLATE"}),fname)}
+const tglIni=()=>{const d=new Date(),p=n=>String(n).padStart(2,"0");return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
+const schoolName=async()=>{const r=await db("app_settings?key=eq.school_name&select=value").catch(()=>[]);return(r[0]&&r[0].value)||""};
+
+/* Siswa: mengikuti filter kelas/pencarian yang sedang aktif. Tanpa filter: 1 lembar "Semua Siswa" + 1 lembar per kelas. */
+async function dlSiswa(C){
+  const c=$("#sfc").value,q=$("#sfq").value.trim().toLowerCase(),cn=id=>(C.find(x=>x.id==id)||{}).name||"?";
+  const ci=id=>{const i=C.findIndex(x=>x.id==id);return i<0?999:i};
+  const L=STU.filter(s=>(!c||s.class_id==c)&&(!q||s.name.toLowerCase().includes(q)||s.nisn.includes(q))).sort((a,b)=>ci(a.class_id)-ci(b.class_id)||a.name.localeCompare(b.name));
+  if(!L.length){toast("Tidak ada siswa untuk diunduh.");return}
+  const cols=[["No",6,"n"],["NISN",18],["NIS",14],["Nama",36],["Kelas",16],["Username (NISN)",18],["Password / Token",20]];
+  const mk=a=>a.map((s,i)=>[i+1,s.nisn,s.nis,s.name,cn(s.class_id),s.nisn,s.token||"(belum dibuat)"]);
+  const sheets=[];
+  if(c||q)sheets.push({name:c?cn(c):"Hasil pencarian",cols,rows:mk(L)});
+  else{sheets.push({name:"Semua Siswa",cols,rows:mk(L)});C.forEach(k=>{const a=L.filter(s=>s.class_id==k.id);if(a.length)sheets.push({name:k.name,cols,rows:mk(a)})})}
+  const sch=await schoolName(),no=L.filter(s=>!s.token).length;
+  await dlXlsx(`data_akun_siswa${c?"_"+safe(cn(c)):""}_${tglIni()}.xlsx`,sheets,("DATA AKUN SISWA CBT "+sch).trim(),"Login siswa: username = NISN, password = token. Dokumen ini RAHASIA, jangan disebarkan.");
+  toast(`${L.length} siswa diunduh.`+(no?` ${no} siswa belum punya token (klik "Buat token yang belum ada" lalu unduh ulang).`:""))}
+
+/* Guru: username = password awal = NIP/NUPTK (atau ID acak). */
+async function dlGuru(rows){
+  if(!rows.length){toast("Belum ada data guru.");return}
+  const sch=await schoolName(),L=rows.slice().sort((a,b)=>String(a.full_name).localeCompare(String(b.full_name)));
+  await dlXlsx(`data_akun_guru_${tglIni()}.xlsx`,[{name:"Akun Guru",cols:[["No",6,"n"],["Nama Guru",38],["Username",22],["Password Awal",22]],rows:L.map((g,i)=>[i+1,g.full_name,g.username,g.username])}],("DATA AKUN GURU CBT "+sch).trim(),"Password awal = username. Jika guru sudah mengganti password, kolom ini tidak lagi berlaku. Dokumen RAHASIA.");
+  toast(L.length+" akun guru diunduh.")}
 
 /* ---------- IMPOR GURU MASSAL ---------- */
 async function createGuru(nm,id){
