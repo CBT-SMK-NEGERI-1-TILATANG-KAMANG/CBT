@@ -750,7 +750,7 @@ const ist=(ref,s,t)=>`<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="pre
 async function makeRekap(d){
   const z=await JSZip.loadAsync(REKAP_TPL,{base64:true});let s=await z.file("xl/worksheets/sheet1.xml").async("string");
   const a=s.indexOf("<sheetData>")+11,b=s.indexOf("</sheetData>");let top=s.slice(a,b),rep=(ref,t)=>{top=top.replace(new RegExp(`<c r="${ref}" s="(\\d+)"[^>]*?(/>|>.*?</c>)`),(m,st)=>ist(ref,st,t))};
-  rep("A6",`HASIL UJIAN SUMATIF ${d.kind=="sas"?"AKHIR SEMESTER":"LINGKUP MATERI"} ${d.ta}`);rep("A7","MATA PELAJARAN : "+d.mapel);rep("A8","KELAS : "+d.kelas);
+  rep("A6",d.title||`HASIL UJIAN SUMATIF ${d.kind=="sas"?"AKHIR SEMESTER":"LINGKUP MATERI"} ${d.ta}`);rep("A7","MATA PELAJARAN : "+d.mapel);rep("A8","KELAS : "+d.kelas);
   const R=d.rows,N=R.length,E=12+N,sc=R.filter(r=>r.score!=null).map(r=>r.score),avg=sc.length?Math.round(sc.reduce((x,y)=>x+y,0)/sc.length*100)/100:null;
   let body="";R.forEach((r,i)=>{const n=12+i;body+=`<row r="${n}" ht="15.75" customHeight="1"><c r="A${n}" s="6"><v>${i+1}</v></c>${ist("B"+n,i==N-1?10:7,r.name)}${r.score==null?ist("C"+n,8,"-"):`<c r="C${n}" s="8"><v>${Math.round(r.score*100)/100}</v></c>`}${ist("D"+n,9,r.min==null?"-":r.min+" menit")}${r.cheat==null?ist("E"+n,8,"-"):`<c r="E${n}" s="8"><v>${r.cheat}</v></c>`}</row>`});
   body+=`<row r="${E}" ht="15.75" customHeight="1">${ist("A"+E,14,"Rata-rata kelas")}<c r="B${E}" s="15"/><c r="C${E}" s="8"><f>IFERROR(ROUND(AVERAGE(C12:C${E-1}),2),"")</f>${avg==null?"":`<v>${avg}</v>`}</c><c r="D${E}" s="3"/><c r="E${E}" s="3"/></row>`;
@@ -762,11 +762,12 @@ async function makeRekap(d){
   const wb=await z.file("xl/workbook.xml").async("string");z.file("xl/workbook.xml",wb.replace(/(<sheet [^>]*name=")[^"]*(")/,`$1${xe(d.kelas.replace(/[\[\]:*?\/\\]/g,"-").slice(0,31))}$2`));
   return z.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",compression:"DEFLATE"})}
 async function dlRekap(ex,rows,kelas){
-  const set=await db("app_settings?key=eq.tahun_ajaran&select=value").catch(()=>[]),ta=(set[0]&&set[0].value)||"GANJIL TA. 2026/2027",by={};
+  const set=await db("app_settings?key=in.(tahun_ajaran,exam_title)&select=key,value").catch(()=>[]),sv=k=>String((set.find(x=>x.key==k)||{}).value||"").trim().replace(/\s+/g," "),
+    ta=sv("tahun_ajaran")||"GANJIL TA. 2026/2027",judul=sv("exam_title"),title=judul?(judul+" "+ta).toUpperCase():"",by={};
   rows.filter(r=>!kelas||r.kelas==kelas).forEach(r=>(by[r.kelas]=by[r.kelas]||[]).push(r));
   const names=Object.keys(by);if(!names.length){toast("Tidak ada data untuk diunduh.");return}
   const files=[];for(const k of names){const L=by[k].sort((x,y)=>x.name.localeCompare(y.name));
-    files.push([`Rekap_${safe(ex.subjects?.name||"Mapel")}_${safe(k)}.xlsx`,await makeRekap({kelas:k,mapel:ex.subjects?.name||"",kind:ex.kind,ta,guru:L[0].guru||"",rows:L.map(r=>({name:r.name,score:r.score==null?null:Number(r.score),min:r.submitted_at&&r.started_at?Math.max(1,Math.round((Date.parse(r.submitted_at)-Date.parse(r.started_at))/60000)):null,cheat:r.attempt_id?(r.cheat_count||0):null}))})])}
+    files.push([`Rekap_${safe(ex.subjects?.name||"Mapel")}_${safe(k)}.xlsx`,await makeRekap({kelas:k,mapel:ex.subjects?.name||"",kind:ex.kind,ta,title,guru:L[0].guru||"",rows:L.map(r=>({name:r.name,score:r.score==null?null:Number(r.score),min:r.submitted_at&&r.started_at?Math.max(1,Math.round((Date.parse(r.submitted_at)-Date.parse(r.started_at))/60000)):null,cheat:r.attempt_id?(r.cheat_count||0):null}))})])}
   if(files.length==1)saveAs(files[0][1],files[0][0]);
   else{const zz=new JSZip();files.forEach(([n,b])=>zz.file(n,b));saveAs(await zz.generateAsync({type:"blob"}),`Rekap_${safe(ex.subjects?.name||"Mapel")}_semua_kelas.zip`)}}
 
