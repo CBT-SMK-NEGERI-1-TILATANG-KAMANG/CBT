@@ -279,10 +279,10 @@ async function login(u,p){
 const viewLogin=m=>showLogin(m);
 const ICN={up:'<path d="M12 16V4m0 0l-4 4m4-4l4 4M4 20h16"/>',my:'<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',tp:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',gr:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14c2.5 0 4.5 2 4.5 5"/>',out:'<path d="M9 4H5a2 2 0 00-2 2v12a2 2 0 002 2h4M16 8l4 4-4 4M20 12H9"/>',logo:'<path d="M4 6l8-3 8 3-8 3zM4 12l8 3 8-3M4 17l8 3 8-3"/>',pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'};
 const ico=k=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICN[k]}</svg>`;
-Object.assign(ICN,{mo:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',jd:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',sw:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14c2.5 0 4.5 2 4.5 5"/>',rk:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',an:'<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>',pg:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'});
+Object.assign(ICN,{mo:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',jd:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',sw:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14c2.5 0 4.5 2 4.5 5"/>',rk:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',an:'<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>',pg:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',mp:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'});
 let MK="up",TK=0;
-const MENU={guru:[["mk","Buat soal","pen"],["my","Paket soal","my"],["rk","Rekap nilai","rk"],["an","Analisis soal","an"]],
- admin:[["mk","Buat soal","pen"],["my","Paket soal","my"],["jd","Jadwal","jd"],["mo","Pantau ujian","mo"],["sw","Siswa & token","sw"],["rk","Rekap nilai","rk"],["an","Analisis soal","an"],["gr","Data guru","gr"],["pg","Pengaturan","pg"]]};
+const MENU={guru:[["mk","Buat soal","pen"],["my","Paket soal","my"],["mp","Mapping soal","mp"],["rk","Rekap nilai","rk"],["an","Analisis soal","an"]],
+ admin:[["mk","Buat soal","pen"],["my","Paket soal","my"],["mp","Mapping soal","mp"],["jd","Jadwal","jd"],["mo","Pantau ujian","mo"],["sw","Siswa & token","sw"],["rk","Rekap nilai","rk"],["an","Analisis soal","an"],["gr","Data guru","gr"],["pg","Pengaturan","pg"]]};
 function viewMain(){
   const admin=T.role=="admin",M=MENU[admin?"admin":"guru"];app.className="wrap dash";
   app.innerHTML=`<div class="shell"><div class="sidecol"><aside class="side" id="side"><div class="brand"><div class="logo">${ico("logo")}</div><div class="brandtxt"><h1>${admin?"Admin":"Guru"} CBT</h1><span class="nm">${esc(T.name||"")}</span></div></div>
@@ -301,7 +301,7 @@ function tab(t){
   if(t=="mk"){sg.innerHTML=`<div class="seg"><button data-m="up" class="${MK=="up"?"on":""}">Dari file Word</button><button data-m="mn" class="${MK=="mn"?"on":""}">Ketik manual</button></div>`;
     sg.onclick=e=>{const b=e.target.closest("button");if(!b)return;MK=b.dataset.m;tab("mk")};(MK=="mn"?paneMn:paneUp)();return}
   sg.innerHTML="";sg.onclick=null;
-  const r=({my:paneMy,gr:paneGr,jd:paneJd,mo:paneMo,sw:paneSw,rk:paneRk,an:paneAn,pg:paneSt})[t]();
+  const r=({my:paneMy,mp:paneMp,gr:paneGr,jd:paneJd,mo:paneMo,sw:paneSw,rk:paneRk,an:paneAn,pg:paneSt})[t]();
   if(r&&r.catch)r.catch(e=>{if(e.message=="LOGIN"){T=null;saveT();viewLogin("Sesi berakhir, silakan masuk lagi.")}else pn.innerHTML=`<div class="card err">${esc(e.message)}</div>`})}
 
 /* ---------------- Template ---------------- */
@@ -316,6 +316,110 @@ async function paneMy(){
     p.innerHTML=`<div class="card"><h2>Paket soal</h2>${r.length?`<table><tr><th>Mapel</th><th>Judul</th><th>Soal</th><th>Durasi</th><th></th></tr>${r.map(x=>`<tr><td>${esc(x.subjects?.name)}</td><td>${esc(x.title)}<div class="mut">${x.kind=="sas"?"Akhir semester":"Lingkup materi"} · ${x.status}</div></td><td>${x.questions?.[0]?.count??0}</td><td>${x.duration_minutes} mnt</td><td><button class="red" data-d="${x.id}">Hapus</button></td></tr>`).join("")}</table>`:'<p class="mut">Belum ada paket soal.</p>'}</div>`;
     p.onclick=async e=>{const b=e.target.closest("button[data-d]");if(!b||!confirm("Hapus paket soal ini beserta semua soalnya?"))return;try{await db(`exams?id=eq.${b.dataset.d}`,{method:"DELETE"});paneMy()}catch(x){toast(x.message)}}
   }catch(e){p.innerHTML=`<div class="card err">${esc(e.message)}</div>`}}
+
+/* ---------------- Mapping pengelompokan soal ---------------- */
+async function paneMp(){
+  const p=$("#pane");p.innerHTML='<div class="card mut">Memuat…</div>';
+  try{
+    const exams=await db("exams?select=id,title,kind,status,shuffle_mode,subjects(name),questions(count)&order=title");
+    if(!exams.length){p.innerHTML='<div class="card"><h2>Mapping soal</h2><p class="mut">Belum ada paket soal. Buat dulu lewat menu Buat soal.</p></div>';return}
+    p.innerHTML=`<div class="card"><h2>Mapping pengelompokan soal</h2>
+    <p class="mut sm">Soal dengan <b>group_key</b> sama tetap berurutan saat diacak. Soal tipe sama (PG, PGK, BS, JODOH) diacak hanya di antara sesamanya.</p>
+    <label>Pilih paket soal</label>
+    <select id="mpex"><option value="">— pilih paket —</option>${exams.map(x=>`<option value="${x.id}">${esc(x.subjects?.name||"")} — ${esc(x.title)} (${x.questions?.[0]?.count??0} soal)</option>`).join("")}</select>
+    <div id="mpbody" style="margin-top:12px"></div></div>`;
+    $("#mpex").onchange=()=>mpLoad($("#mpex").value);
+  }catch(e){p.innerHTML=`<div class="card err">${esc(e.message)}</div>`}
+}
+async function mpLoad(examId){
+  const body=$("#mpbody");if(!examId){body.innerHTML="";return}
+  body.innerHTML='<div class="mut">Memuat soal…</div>';
+  try{
+    const [qs,ex]=await Promise.all([
+      db(`questions?exam_id=eq.${examId}&select=id,no,type,body,group_key,group_label,weight&order=no`),
+      db(`exams?id=eq.${examId}&select=id,shuffle_mode,shuffle_questions`)
+    ]);
+    const mode=(ex[0]&&ex[0].shuffle_mode)||"type_block";
+    const GCOL=["#22d3ee","#fbbf24","#fb7185","#34d399","#a78bfa","#f97316","#38bdf8","#f472b6"];
+    const keys=[...new Set(qs.map(q=>q.group_key).filter(Boolean))];
+    const gColor=k=>{const i=keys.indexOf(k);return i<0?"transparent":GCOL[i%GCOL.length]};
+    const snip=t=>esc(String(t||"").replace(/\s+/g," ").slice(0,90))+(String(t||"").length>90?"…":"");
+    body.innerHTML=`
+    <div class="row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap">
+      <div style="flex:1;min-width:200px"><label>Mode acak paket</label>
+        <select id="mpmode">
+          <option value="type_block" ${mode=="type_block"?"selected":""}>Per tipe + hormati blok stimulus (disarankan)</option>
+          <option value="type_only" ${mode=="type_only"?"selected":""}>Per tipe saja (abaikan blok)</option>
+          <option value="flat" ${mode=="flat"?"selected":""}>Acak total (lama)</option>
+          <option value="none" ${mode=="none"?"selected":""}>Tanpa acak urutan</option>
+        </select></div>
+      <div style="align-self:end"><button class="ghost" id="mpsm">Simpan mode</button></div>
+    </div>
+    <div class="row2" style="margin-bottom:8px">
+      <button class="ghost" id="mpng">+ Kelompok baru dari yang dicentang</button>
+      <button class="ghost" id="mpcl">Lepas kelompok yang dicentang</button>
+      <button id="mpsv">Simpan mapping</button>
+    </div>
+    <p class="mut sm" id="mpinfo">${qs.length} soal · ${keys.length} kelompok stimulus</p>
+    <div class="scroll"><table class="mxt" id="mptb">
+      <tr><th style="width:36px"><input type="checkbox" id="mpall" title="Pilih semua"></th><th>No</th><th>Tipe</th><th>Cuplikan soal</th><th>Kelompok</th><th>Label</th></tr>
+      ${qs.map(q=>`<tr data-id="${q.id}" style="border-left:4px solid ${gColor(q.group_key)}">
+        <td><input type="checkbox" class="mpc" data-id="${q.id}"></td>
+        <td class="mono">${q.no}</td>
+        <td><span class="tag">${esc(q.type)}</span></td>
+        <td class="sm">${snip(q.body)}</td>
+        <td><input class="mpgk" data-id="${q.id}" value="${esc(q.group_key||"")}" placeholder="—" style="min-width:90px;font-family:ui-monospace,Consolas,monospace;font-size:.82rem"></td>
+        <td><input class="mpgl" data-id="${q.id}" value="${esc(q.group_label||"")}" placeholder="Label (opsional)" style="min-width:120px;font-size:.82rem"></td>
+      </tr>`).join("")}
+    </table></div>
+    <p class="mut sm" style="margin-top:8px">Tips: centang beberapa soal berurutan → klik <b>+ Kelompok baru</b>. Kosongkan kolom kelompok untuk soal mandiri. Setelah simpan, mode acak <b>type_block</b> akan menjaga soal se-kelompok tetap berurutan.</p>`;
+
+    $("#mpall").onchange=e=>body.querySelectorAll(".mpc").forEach(c=>c.checked=e.target.checked);
+    $("#mpsm").onclick=async()=>{
+      try{await db(`exams?id=eq.${examId}`,{method:"PATCH",body:{shuffle_mode:$("#mpmode").value}});toast("Mode acak disimpan.")}
+      catch(x){toast(x.message)}
+    };
+    $("#mpng").onclick=()=>{
+      const ids=[...body.querySelectorAll(".mpc:checked")].map(c=>c.dataset.id);
+      if(ids.length<2){toast("Centang minimal 2 soal untuk dibuat kelompok.");return}
+      const key="stim-"+Math.random().toString(36).slice(2,8);
+      const label="Stimulus "+(keys.length+1);
+      ids.forEach(id=>{
+        const gk=body.querySelector(`.mpgk[data-id="${id}"]`),gl=body.querySelector(`.mpgl[data-id="${id}"]`);
+        if(gk)gk.value=key;if(gl&&!gl.value)gl.value=label;
+      });
+      toast(`Kelompok "${label}" diterapkan ke ${ids.length} soal. Jangan lupa Simpan mapping.`);
+    };
+    $("#mpcl").onclick=()=>{
+      const ids=[...body.querySelectorAll(".mpc:checked")].map(c=>c.dataset.id);
+      if(!ids.length){toast("Centang soal yang ingin dilepas kelompoknya.");return}
+      ids.forEach(id=>{
+        const gk=body.querySelector(`.mpgk[data-id="${id}"]`),gl=body.querySelector(`.mpgl[data-id="${id}"]`);
+        if(gk)gk.value="";if(gl)gl.value="";
+      });
+      toast("Kelompok dilepas. Jangan lupa Simpan mapping.");
+    };
+    $("#mpsv").onclick=async()=>{
+      const items=qs.map(q=>{
+        const gk=body.querySelector(`.mpgk[data-id="${q.id}"]`);
+        const gl=body.querySelector(`.mpgl[data-id="${q.id}"]`);
+        return{id:q.id,group_key:(gk&&gk.value.trim())||null,group_label:(gl&&gl.value.trim())||null};
+      });
+      try{
+        // Coba RPC dulu; fallback per-soal jika RPC belum ada
+        try{await db("rpc/set_question_groups",{method:"POST",body:{p_exam_id:examId,p_items:items}})}
+        catch(e){
+          for(const it of items){
+            await db(`questions?id=eq.${it.id}`,{method:"PATCH",body:{group_key:it.group_key,group_label:it.group_label}});
+          }
+        }
+        toast("Mapping tersimpan.");mpLoad(examId);
+      }catch(x){toast("Gagal menyimpan: "+x.message)}
+    };
+  }catch(e){
+    body.innerHTML=`<div class="err">${esc(e.message)}${/column.*does not exist|group_key/i.test(e.message)?"<br><br>Jalankan dulu file <b>cbt_mapping_soal.sql</b> di Supabase SQL Editor.":""}</div>`;
+  }
+}
 
 /* ---------------- Kelola guru (admin) ---------------- */
 async function paneGr(){
@@ -550,7 +654,13 @@ async function parseDocx(file,say,Wt){
       if(q.left.length<2||q.right.length<2)e.push("Menjodohkan butuh minimal 2 baris kiri dan 2 baris kanan di tabel.");
       const k={},miss=[];q.left.forEach(lf=>{const kt=keys[ki++],L=kt?letters(kt)[0]:null;if(!L||!q.right.some(r=>r.id==L))miss.push(lf.id+(kt?` ("${kt}")`:""));else k[lf.id]=L});
       if(miss.length)e.push(`Kunci tidak valid/kosong untuk baris kiri: ${miss.join(", ")}.`);else key=k}
-    rows.push({no:q.n0==q.n1?String(q.n0):q.n0+"–"+q.n1,type:q.type,weight,body,stim:q.stim||"",items,key,errors:e,warns:w})}
+    rows.push({no:q.n0==q.n1?String(q.n0):q.n0+"–"+q.n1,type:q.type,weight,body,stim:q.stim||"",items,key,errors:e,warns:w,group_key:null,group_label:null})}
+  // Auto-mapping: soal dengan teks stimulus identik mendapat group_key yang sama
+  (()=>{const map=new Map();let g=0;
+    rows.forEach(r=>{const s=(r.stim||"").trim();if(!s)return;
+      if(!map.has(s)){g++;const k="stim-"+g;map.set(s,k);r.group_key=k;r.group_label="Stimulus "+g}
+      else{r.group_key=map.get(s);r.group_label="Stimulus "+r.group_key.replace("stim-","")}});
+  })();
   if(keys.length!=ki)glob.push(`Jumlah kunci (${keys.length}) tidak sama dengan jumlah yang dibutuhkan (${ki}). Periksa daftar Kunci Jawaban.`);
   const paths=[...new Set(rows.flatMap(r=>qtexts(r).flatMap(t=>[...t.matchAll(TOK)].map(m=>m[1]))))];let n=0;
   for(const p of paths){say(`Memproses gambar ${++n} dari ${paths.length}…`);
@@ -609,11 +719,12 @@ async function save(){
     say("Menyimpan soal…");const Q=[],KEYS=[];
     R.forEach((q,i)=>{const qid=crypto.randomUUID();
       const items=q.type=="JODOH"?{left:q.items.left.map(x=>({id:x.id,text:sub(x.text)})),right:q.items.right.map(x=>({id:x.id,text:sub(x.text)}))}:q.type=="BS"?[{text:""}]:q.items.map(o=>({key:o.key,text:sub(o.text)}));
-      Q.push({id:qid,exam_id:id,no:i+1,type:q.type,body:sub((q.stim?q.stim+"\n\n":"")+q.body),image_url:null,items,weight:q.weight});KEYS.push({question_id:qid,answer:q.key})});
+      Q.push({id:qid,exam_id:id,no:i+1,type:q.type,body:sub((q.stim?q.stim+"\n\n":"")+q.body),image_url:null,items,weight:q.weight,group_key:q.group_key||null,group_label:q.group_label||null});KEYS.push({question_id:qid,answer:q.key})});
     for(let i=0;i<Q.length;i+=40)await db("questions",{method:"POST",body:Q.slice(i,i+40)});
     for(let i=0;i<KEYS.length;i+=40)await db("question_keys",{method:"POST",body:KEYS.slice(i,i+40)});
-    await db(`exams?id=eq.${id}`,{method:"PATCH",body:{status:"ready"}});
-    $("#pv").innerHTML=`<div class="card"><h2 class="ok">✓ ${R.length} soal tersimpan</h2><p>Paket "${esc($("#tt").value)}" siap dijadwalkan oleh admin.</p></div>`;PR=null}
+    await db(`exams?id=eq.${id}`,{method:"PATCH",body:{status:"ready",shuffle_mode:"type_block"}});
+    const ng=new Set(Q.map(x=>x.group_key).filter(Boolean)).size;
+    $("#pv").innerHTML=`<div class="card"><h2 class="ok">✓ ${R.length} soal tersimpan</h2><p>Paket "${esc($("#tt").value)}" siap dijadwalkan oleh admin.${ng?` ${ng} kelompok stimulus terdeteksi otomatis — bisa disesuaikan di menu <b>Mapping soal</b>.`:""}</p></div>`;PR=null}
   catch(e){if(id)await db(`exams?id=eq.${id}`,{method:"DELETE"}).catch(()=>{});say("");$("#sv").disabled=false;toast("Gagal menyimpan: "+e.message)}}
 
 /* ---------------- Input manual (satu per satu) ---------------- */
@@ -1199,6 +1310,27 @@ async function rpc(fn,args={},tries=1){
 function math(el){if(window.renderMathInElement)try{renderMathInElement(el,{delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false},{left:"\\(",right:"\\)",display:false}],throwOnError:false})}catch(e){}}
 function rng(s){let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}let a=h>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const shuf=(arr,r)=>{const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+/* Acak cerdas: hormati blok stimulus (group_key) + acak per tipe soal */
+function smartShuffle(qs,seed,mode){
+  if(!qs||!qs.length||mode==="none")return qs||[];
+  const r=rng(seed);
+  if(mode==="flat")return shuf(qs,r);
+  const blocks=[];let cur=null;
+  for(const q of qs){
+    const key=q.group_key||null;
+    if(key&&cur&&cur.key===key){cur.items.push(q);continue}
+    cur={key,type:q.type,items:[q]};blocks.push(cur);
+  }
+  if(mode==="type_only"){
+    const byType={},order=[];
+    for(const q of qs){if(!byType[q.type]){byType[q.type]=[];order.push(q.type)}byType[q.type].push(q)}
+    return order.flatMap(t=>shuf(byType[t],r));
+  }
+  // type_block (default): acak blok di dalam tipe yang sama; isi blok tetap urut
+  const byType={},order=[];
+  for(const b of blocks){if(!byType[b.type]){byType[b.type]=[];order.push(b.type)}byType[b.type].push(b)}
+  return order.flatMap(t=>shuf(byType[t],r).flatMap(b=>b.items));
+}
 const AR="\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF";
 const rt=s=>esc(s).replace(/\{\{img:([^}]+)\}\}/g,'<img class="qi" loading="lazy" src="$1" alt="Gambar">').replace(/\{\{(\/?)([biu])\}\}/g,"<$1$2>").replace(new RegExp("(["+AR+"]["+AR+"\\u064B-\\u065F\\u0670\\s]*)","g"),'<span class="ar" dir="rtl">$1</span>');
 const brand=()=>`${cfg.logo_url?`<img class="slogo" src="${esc(cfg.logo_url)}" alt="Logo">`:""}<h1>${esc(cfg.school_name||"CBT")}</h1>`;
@@ -1233,7 +1365,8 @@ async function startExam(sid,btn){
 async function openExam(aid){
   const d=await rpc("get_questions",{p_session:S.session,p_attempt:aid},3);
   off=Date.parse(d.now)-Date.now();const r=rng(aid);
-  let qs=d.questions||[];if(d.shuffle_questions)qs=shuf(qs,r);
+  let qs=d.questions||[];
+  if(d.shuffle_questions)qs=smartShuffle(qs,aid,d.shuffle_mode||"type_block");
   qs.forEach(q=>{if(d.shuffle_options&&(q.type=="PG"||q.type=="PGK"))q.items=shuf(q.items,r);if(q.type=="JODOH")q.items.right=shuf(q.items.right,r)});
   let loc={};try{loc=JSON.parse(lsGet("cbt_a_"+aid)||"{}")}catch(e){}
   E={aid,qs,i:0,deadline:Date.parse(d.deadline),subject:d.subject,A:{...d.answers,...loc},dirty:new Set(Object.keys(loc)),viol:0,done:false,busy:false};
