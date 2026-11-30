@@ -326,8 +326,9 @@ async function paneGr(){
     db("teacher_subjects?select=teacher_id,subject_id").catch(()=>[])]);
   const mp=g=>TS.filter(t=>t.teacher_id==g).map(t=>(SJ.find(x=>x.id==t.subject_id)||{}).name).filter(Boolean);
   p.innerHTML=`<div class="card"><div class="row"><h2 style="margin:0">Impor data guru</h2><div class="row2" style="margin:0"><button class="ghost" id="gtpl">Unduh template guru</button><button id="gimp">Unggah template guru</button></div></div>
-  <input type="file" id="gfl" accept=".xlsx,.csv" hidden><p class="mut sm" style="margin-top:8px">Isi kolom <b>nama</b> dan <b>nip</b> (NIP/NUPTK; kosongkan jika tidak punya, sistem membuat ID acak). Username dan password awal guru sama dengan NIP/NUPTK.</p><div id="gpv"></div></div>
+  <input type="file" id="gfl" accept=".xlsx,.csv" hidden><p class="mut sm" style="margin-top:8px">Isi kolom <b>nama</b>, <b>nip</b> (NIP/NUPTK; kosongkan jika tidak punya, sistem membuat ID acak), dan <b>mapel</b> (mata pelajaran yang diampu; lebih dari satu dipisah titik koma <b>;</b>, boleh dikosongkan). Username dan password awal guru sama dengan NIP/NUPTK. Guru yang sudah terdaftar tidak dibuat ulang; jika kolom mapel diisi, mapel itu ditambahkan ke guru tersebut.</p><div id="gpv"></div></div>
   <div class="card"><h2>Tambah guru</h2><div class="g2"><div><label>Nama guru</label><input id="gn"></div><div><label>NIP/NUPTK (kosongkan jika tidak punya)</label><input id="gi" inputmode="numeric"></div></div>
+  <label>Mapel diampu (opsional)</label><div id="gms" style="display:flex;flex-wrap:wrap;gap:4px 18px">${SJ.length?SJ.map(x=>`<label class="sv-kt" style="margin:2px 0;color:var(--txt)"><input type="checkbox" style="width:auto" value="${x.id}">${esc(x.name)}</label>`).join(""):'<span class="mut sm">Belum ada mapel.</span>'}</div>
   <p class="mut" style="margin:8px 0">Username dan password awal sama dengan NIP/NUPTK. Jika kosong, sistem membuat ID acak 10 angka.</p><button id="ga">Tambah guru</button><p id="gm" style="margin-top:8px"></p></div>
   <div class="card"><div class="row" style="margin-bottom:8px"><h2 style="margin:0">Daftar guru (${rows.length})</h2><button id="gdl">Unduh akun guru (Excel)</button></div><table><tr><th>Nama</th><th>Username / password awal</th><th>Mapel diampu</th><th></th></tr>${rows.map(x=>`<tr><td>${esc(x.full_name)}</td><td class="mono">${esc(x.username)}</td><td class="sm">${mp(x.id).map(esc).join(", ")||'<span class="wn">belum ada</span>'}</td><td style="white-space:nowrap"><button class="ghost sm" data-ms="${x.id}">Atur mapel</button> <button class="red" data-g="${x.id}">Cabut akses</button></td></tr>`).join("")}</table></div>`;
   $("#ga").onclick=async()=>{
@@ -340,10 +341,12 @@ async function paneGr(){
       const j=await r.json();if(!r.ok)throw new Error(j.msg||j.message||"Gagal membuat akun (mungkin ID sudah dipakai).");
       const uid=(j.user&&j.user.id)||j.id;if(!uid)throw new Error("Akun belum aktif. Pastikan 'Confirm email' sudah dimatikan di Supabase.");
       await db("profiles",{method:"POST",body:{id:uid,full_name:nm,username:id,role:"guru"}});
+      const msel=[...p.querySelectorAll("#gms input:checked")].map(i=>+i.value);
+      if(msel.length)await db("teacher_subjects",{method:"POST",prefer:"return=minimal",body:msel.map(x=>({teacher_id:uid,subject_id:x}))});
       toast(`Guru ditambahkan. Username & password: ${id}`);paneGr()}
     catch(e){$("#gm").innerHTML=`<span class="err">${esc(e.message)}</span>`;$("#ga").disabled=false}};
-  $("#gtpl").onclick=()=>dlTpl("guru").catch(x=>toast(x.message));$("#gdl").onclick=()=>dlGuru(rows).catch(x=>toast("Gagal mengunduh: "+x.message));
-  $("#gimp").onclick=()=>$("#gfl").click();$("#gfl").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)impGuru(f,rows).catch(x=>toast("Gagal membaca file: "+x.message))};
+  $("#gtpl").onclick=()=>dlTpl("guru").catch(x=>toast(x.message));$("#gdl").onclick=()=>dlGuru(rows,mp).catch(x=>toast("Gagal mengunduh: "+x.message));
+  $("#gimp").onclick=()=>$("#gfl").click();$("#gfl").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)impGuru(f,rows,SJ).catch(x=>toast("Gagal membaca file: "+x.message))};
   p.onclick=async e=>{
     const ms=e.target.closest("button[data-ms]");
     if(ms){const g=rows.find(x=>x.id==ms.dataset.ms);if(g)aturMapel(g,SJ,TS,paneGr);return}
@@ -1028,11 +1031,11 @@ return{has:()=>!!T,login,enter:viewMain,clear(){T=null;saveT()},
 /* ---------- TEMPLATE EXCEL (unduh) ---------- */
 async function dlTpl(kind,C){
   if(!window.JSZip)throw new Error("Pustaka belum termuat. Periksa internet lalu coba lagi.");
-  const siswa=kind=="siswa",kelas=siswa?await cls():[];
-  const cols=siswa?[["nisn",18],["nis",16],["nama",36],["kelas",16],["token",20]]:[["nama",36],["nip",22]];
-  const contoh=siswa?["0000000001","1001","CONTOH - hapus baris ini",(kelas[0]||{}).name||"X TKJ 1",""]:["CONTOH - hapus baris ini","1234567890"];
+  const siswa=kind=="siswa",kelas=siswa?await cls():[],mapel=siswa?[]:await db("subjects?select=name&order=name").catch(()=>[]);
+  const cols=siswa?[["nisn",18],["nis",16],["nama",36],["kelas",16],["token",20]]:[["nama",36],["nip",22],["mapel",44]];
+  const contoh=siswa?["0000000001","1001","CONTOH - hapus baris ini",(kelas[0]||{}).name||"X TKJ 1",""]:["CONTOH - hapus baris ini","1234567890","Matematika; Fisika"];
   const L=siswa?["PETUNJUK PENGISIAN TEMPLATE SISWA","1. Isi lembar 'Data' mulai baris ke-3. Baris CONTOH boleh dihapus; baris bernama CONTOH diabaikan saat unggah.","2. Kolom nisn, nis, nama, dan kelas wajib diisi. Judul kolom di baris 1 jangan diubah.","3. Kolom nisn, nis, dan token berformat Teks agar angka 0 di depan tidak hilang.","   Kolom token BOLEH DIKOSONGKAN. Isi hanya jika ingin memakai token yang sudah ada (mis. dari sistem lama); token itu langsung dipakai sebagai password siswa. Yang dikosongkan dibuatkan sistem lewat tombol Buat token yang belum ada.","4. Nama kelas harus sama dengan daftar berikut:",...kelas.map(c=>"   - "+c.name),"5. Simpan, lalu klik Unggah template siswa di menu Siswa & token. Jika ada siswa tanpa token, klik Buat token yang belum ada."]
-    :["PETUNJUK PENGISIAN TEMPLATE GURU","1. Isi lembar 'Data' mulai baris ke-3. Baris CONTOH boleh dihapus; baris bernama CONTOH diabaikan saat unggah.","2. Kolom nama wajib diisi.","3. Kolom nip (NIP/NUPTK) boleh dikosongkan: sistem membuat ID acak 10 angka. Jika diisi minimal 6 karakter (huruf/angka).","4. Username dan password awal guru = isi kolom nip. Minta guru menyimpan dan menjaganya.","5. Simpan, lalu klik Unggah template guru di menu Data guru."];
+    :["PETUNJUK PENGISIAN TEMPLATE GURU","1. Isi lembar 'Data' mulai baris ke-3. Baris CONTOH boleh dihapus; baris bernama CONTOH diabaikan saat unggah.","2. Kolom nama wajib diisi.","3. Kolom nip (NIP/NUPTK) boleh dikosongkan: sistem membuat ID acak 10 angka. Jika diisi minimal 6 karakter (huruf/angka).","4. Username dan password awal guru = isi kolom nip. Minta guru menyimpan dan menjaganya.","5. Kolom mapel = mata pelajaran yang diampu guru. Boleh lebih dari satu: pisahkan dengan titik koma (;), contoh: Matematika; Fisika. Boleh dikosongkan, lalu diatur lewat tombol Atur mapel di menu Data guru.","   Tulis nama mapel sama dengan daftar berikut (huruf besar/kecil tidak berpengaruh). Mapel yang belum ada di daftar akan dibuatkan otomatis jika opsi pembuatannya dicentang saat unggah:",...(mapel.length?mapel.map(m=>"   - "+m.name):["   (belum ada mapel di sistem)"]),"6. Guru yang sudah terdaftar (NIP/NUPTK sama) tidak dibuat ulang. Jika kolom mapel diisi, mapel itu ditambahkan ke guru tersebut; mapel lama tidak dihapus.","7. Simpan, lalu klik Unggah template guru di menu Data guru."];
   const cl=i=>String.fromCharCode(65+i),ce=(r,c,t,s)=>`<c r="${cl(c)}${r}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xe(t)}</t></is></c>`;
   const sheet=(cs,rows)=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>${cs.map((c,i)=>`<col min="${i+1}" max="${i+1}" width="${c[1]}" style="${c[2]||0}" customWidth="1"/>`).join("")}</cols><sheetData>${rows.map((r,i)=>`<row r="${i+1}">${r.map((c,j)=>ce(i+1,j,c[0],c[1])).join("")}</row>`).join("")}</sheetData></worksheet>`;
   const z=new JSZip(),X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',CT="application/vnd.openxmlformats-officedocument.spreadsheetml.";
@@ -1086,10 +1089,10 @@ async function dlSiswa(C){
   toast(`${L.length} siswa diunduh.`+(no?` ${no} siswa belum punya token (klik "Buat token yang belum ada" lalu unduh ulang).`:""))}
 
 /* Guru: username = password awal = NIP/NUPTK (atau ID acak). */
-async function dlGuru(rows){
+async function dlGuru(rows,mp){
   if(!rows.length){toast("Belum ada data guru.");return}
   const sch=await schoolName(),L=rows.slice().sort((a,b)=>String(a.full_name).localeCompare(String(b.full_name)));
-  await dlXlsx(`data_akun_guru_${tglIni()}.xlsx`,[{name:"Akun Guru",cols:[["No",6,"n"],["Nama Guru",38],["Username",22],["Password Awal",22]],rows:L.map((g,i)=>[i+1,g.full_name,g.username,g.username])}],("DATA AKUN GURU CBT "+sch).trim(),"Password awal = username. Jika guru sudah mengganti password, kolom ini tidak lagi berlaku. Dokumen RAHASIA.");
+  await dlXlsx(`data_akun_guru_${tglIni()}.xlsx`,[{name:"Akun Guru",cols:[["No",6,"n"],["Nama Guru",38],["Username",22],["Password Awal",22],["Mapel Diampu",46]],rows:L.map((g,i)=>[i+1,g.full_name,g.username,g.username,(mp?mp(g.id):[]).join("; ")])}],("DATA AKUN GURU CBT "+sch).trim(),"Password awal = username. Jika guru sudah mengganti password, kolom ini tidak lagi berlaku. Dokumen RAHASIA.");
   toast(L.length+" akun guru diunduh.")}
 
 /* ---------- IMPOR GURU MASSAL ---------- */
@@ -1099,34 +1102,56 @@ async function createGuru(nm,id){
   if(!r.ok){const e=new Error(j.msg||j.message||j.error_description||"Gagal membuat akun");e.status=r.status;throw e}
   const uid=(j.user&&j.user.id)||j.id;if(!uid)throw new Error("Akun belum aktif. Matikan 'Confirm email' di Supabase.");
   await db("profiles",{method:"POST",body:{id:uid,full_name:nm,username:id,role:"guru"}});
+  return uid;
 }
-async function impGuru(f,existing){
-  const rows=await readTable(f),hd=(rows[0]||[]).map(x=>String(x).trim().toLowerCase()),ix=re=>hd.findIndex(h=>re.test(h)),I={nm:ix(/nama|name/),id:ix(/nip|nuptk|username|^id$/)};
-  if(I.nm<0)throw new Error("Baris pertama harus berisi judul kolom: nama, nip.");
-  const have=new Set([...(existing||[]).map(x=>String(x.username)),"admin"]),seen=new Set(),ok=[],bad=[];
+async function impGuru(f,existing,SJ){
+  const rows=await readTable(f),hd=(rows[0]||[]).map(x=>String(x).trim().toLowerCase()),ix=re=>hd.findIndex(h=>re.test(h)),I={nm:ix(/nama|name/),id:ix(/nip|nuptk|username|^id$/),mp:ix(/mapel|pelajaran/)};
+  if(I.nm<0)throw new Error("Baris pertama harus berisi judul kolom: nama, nip, mapel.");
+  const nzm=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim(),SJm=new Map((SJ||[]).map(x=>[nzm(x.name),x]));
+  /* Kolom mapel: dipisah ; | atau baris baru. Koma hanya dipakai memisah bila teksnya bukan nama mapel yang sudah ada. */
+  const parseMp=cell=>{const out=[],dup=new Set(),add=u=>{u=u.replace(/\s+/g," ").trim();if(!u||dup.has(nzm(u)))return;dup.add(nzm(u));out.push(u)};
+    String(cell||"").split(/[;|\n]+/).forEach(t=>{t=t.trim();if(!t)return;if(SJm.has(nzm(t)))add(t);else t.split(",").forEach(add)});return out};
+  const byUser=new Map((existing||[]).map(x=>[String(x.username),x])),have=new Set([...byUser.keys(),"admin"]),seen=new Set(),ok=[],upd=[],bad=[],newMp=new Map();
+  const noteNew=m=>{const k=nzm(m);if(!SJm.has(k)&&!newMp.has(k))newMp.set(k,m)};
   rows.slice(1).forEach((r,k)=>{if(r.every(c=>!String(c).trim()))return;const n=k+2,nm=String(r[I.nm]||"").trim().replace(/\s+/g," ");let id=I.id<0?"":String(r[I.id]||"").trim().replace(/\s/g,"");
     if(/^contoh\b/i.test(nm))return;
     if(!nm){bad.push(`Baris ${n}: nama kosong.`);return}
     if(id&&(id.length<6||!/^[A-Za-z0-9._-]+$/.test(id))){bad.push(`Baris ${n} (${nm}): NIP/NUPTK "${id}" minimal 6 karakter dan hanya huruf/angka.`);return}
+    const mp=I.mp<0?[]:parseMp(r[I.mp]);
+    if(id&&byUser.has(id)){
+      if(!mp.length){bad.push(`Baris ${n} (${nm}): NIP/NUPTK ${id} sudah terdaftar. Isi kolom mapel jika ingin menambah mapel guru ini.`);return}
+      if(seen.has(id)){bad.push(`Baris ${n} (${nm}): NIP/NUPTK ${id} ganda di dalam file.`);return}
+      seen.add(id);upd.push({nm,id,uid:byUser.get(id).id,mp});mp.forEach(noteNew);return}
     if(id&&(have.has(id)||seen.has(id))){bad.push(`Baris ${n} (${nm}): NIP/NUPTK ${id} sudah terdaftar atau ganda di file.`);return}
     if(!id){do{id=String(1000000000+crypto.getRandomValues(new Uint32Array(1))[0]%9000000000)}while(have.has(id)||seen.has(id))}
-    seen.add(id);ok.push({nm,id})});
-  const pv=$("#gpv");
-  pv.innerHTML=`<div style="margin-top:12px"><p class="ok">${ok.length} guru siap didaftarkan.</p>${bad.length?`<p class="err">${bad.length} baris bermasalah dan dilewati:</p>${bad.slice(0,10).map(x=>`<div class="err sm">✖ ${esc(x)}</div>`).join("")}${bad.length>10?`<div class="mut sm">…dan ${bad.length-10} lainnya</div>`:""}`:""}<br><button id="gdo" ${ok.length?"":"disabled"}>Daftarkan ${ok.length} guru</button> <button class="ghost" id="gcn">Batal</button><span id="gmg" class="mut" style="margin-left:10px"></span></div>`;
+    seen.add(id);ok.push({nm,id,mp});mp.forEach(noteNew)});
+  const pv=$("#gpv"),noMp=ok.filter(g=>!g.mp.length).length;
+  const lab=[ok.length?`Daftarkan ${ok.length} guru baru`:"",upd.length?`${ok.length?"perbarui":"Perbarui"} mapel ${upd.length} guru lama`:""].filter(Boolean).join(" & ")||"Tidak ada yang diproses";
+  pv.innerHTML=`<div style="margin-top:12px">${ok.length?`<p class="ok">${ok.length} guru baru siap didaftarkan.</p>`:""}${upd.length?`<p class="ok">${upd.length} guru sudah terdaftar; mapel dari file akan <b>ditambahkan</b> (mapel lama tidak dihapus).</p>`:""}
+  ${I.mp<0?'<p class="mut sm">Kolom mapel tidak ditemukan di file, jadi guru didaftarkan tanpa mapel. Atur lewat tombol Atur mapel.</p>':(noMp?`<p class="mut sm">${noMp} guru baru tanpa mapel; atur lewat tombol Atur mapel.</p>`:"")}
+  ${newMp.size?`<p class="wn">Mapel belum ada di sistem: ${[...newMp.values()].map(esc).join(", ")}</p><label class="sv-kt" style="color:var(--txt)"><input type="checkbox" id="gnm" checked style="width:auto">Buat otomatis mapel di atas. Jika tidak dicentang, mapel tersebut dilewati.</label>`:""}
+  ${bad.length?`<p class="err">${bad.length} baris bermasalah dan dilewati:</p>${bad.slice(0,10).map(x=>`<div class="err sm">✖ ${esc(x)}</div>`).join("")}${bad.length>10?`<div class="mut sm">…dan ${bad.length-10} lainnya</div>`:""}`:""}<br><button id="gdo" ${ok.length||upd.length?"":"disabled"}>${esc(lab)}</button> <button class="ghost" id="gcn">Batal</button><span id="gmg" class="mut" style="margin-left:10px"></span></div>`;
   $("#gcn").onclick=()=>pv.innerHTML="";
   $("#gdo").onclick=async()=>{
-    $("#gdo").disabled=true;$("#gcn").disabled=true;const say=t=>{const e=$("#gmg");if(e)e.textContent=t},fail=[];let done=0;
+    $("#gdo").disabled=true;$("#gcn").disabled=true;const say=t=>{const e=$("#gmg");if(e)e.textContent=t},fail=[];let done=0,updDone=0;
+    const sid=new Map((SJ||[]).map(x=>[nzm(x.name),x.id])),mk=newMp.size&&$("#gnm")&&$("#gnm").checked;
+    if(mk){try{say("Membuat mapel baru…");const made=await db("subjects",{method:"POST",prefer:"return=representation",body:[...newMp.values()].map(name=>({name}))});made.forEach(x=>sid.set(nzm(x.name),x.id))}
+      catch(e){toast("Gagal membuat mapel baru: "+e.message);$("#gdo").disabled=false;$("#gcn").disabled=false;say("");return}}
+    const link=async(uid,mp)=>{const ids=[...new Set(mp.map(m=>sid.get(nzm(m))).filter(v=>v!=null))];if(!ids.length)return;
+      await db("teacher_subjects?on_conflict=teacher_id,subject_id",{method:"POST",prefer:"resolution=ignore-duplicates,return=minimal",body:ids.map(x=>({teacher_id:uid,subject_id:x}))})};
     for(const g of ok){
-      say(`Mendaftarkan ${done+1} dari ${ok.length}…`);
+      say(`Mendaftarkan ${done+1} dari ${ok.length}…`);let uid=null;
       for(let t=0;;t++){
-        try{await createGuru(g.nm,g.id);done++;break}
+        try{uid=await createGuru(g.nm,g.id);done++;break}
         catch(e){if((e.status==429||/rate limit|too many/i.test(e.message))&&t<3){say("Batas permintaan Supabase tercapai, menunggu 20 detik…");await new Promise(r=>setTimeout(r,20000));continue}
           fail.push(`${g.nm} (${g.id}): ${e.message}`);break}
       }
+      if(uid&&g.mp.length){try{await link(uid,g.mp)}catch(e){fail.push(`${g.nm} (${g.id}): akun dibuat, tetapi mapel gagal disimpan (${e.message})`)}}
       await new Promise(r=>setTimeout(r,350));
     }
-    toast(`${done} guru didaftarkan.`+(fail.length?` ${fail.length} gagal.`:""));
-    if(fail.length){pv.innerHTML=`<div style="margin-top:12px"><p class="ok">${done} guru berhasil didaftarkan.</p><p class="err">${fail.length} gagal:</p>${fail.slice(0,10).map(x=>`<div class="err sm">✖ ${esc(x)}</div>`).join("")}<p class="mut sm" style="margin-top:6px">Perbaiki lalu unggah ulang; guru yang sudah terdaftar otomatis dilewati.</p><button class="ghost" id="gok">Muat ulang daftar</button></div>`;$("#gok").onclick=paneGr}
+    for(const g of upd){say(`Memperbarui mapel ${g.nm}…`);try{await link(g.uid,g.mp);updDone++}catch(e){fail.push(`${g.nm} (${g.id}): mapel gagal diperbarui (${e.message})`)}}
+    toast(`${done} guru didaftarkan`+(updDone?`, mapel ${updDone} guru lama diperbarui`:"")+"."+(newMp.size&&!mk?` ${newMp.size} nama mapel dilewati karena belum ada.`:"")+(fail.length?` ${fail.length} gagal.`:""));
+    if(fail.length){pv.innerHTML=`<div style="margin-top:12px"><p class="ok">${done} guru berhasil didaftarkan${updDone?`, ${updDone} guru diperbarui mapelnya`:""}.</p><p class="err">${fail.length} gagal:</p>${fail.slice(0,10).map(x=>`<div class="err sm">✖ ${esc(x)}</div>`).join("")}<p class="mut sm" style="margin-top:6px">Perbaiki lalu unggah ulang; guru yang sudah terdaftar tidak dibuat ulang, dan mapelnya dapat ditambahkan lewat kolom mapel.</p><button class="ghost" id="gok">Muat ulang daftar</button></div>`;$("#gok").onclick=paneGr}
     else paneGr()}}
 
 /* ---------- GANTI PASSWORD ---------- */
